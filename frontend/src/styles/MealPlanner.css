@@ -231,6 +231,20 @@
   color: var(--muted);
   cursor: pointer;
 }
+
+.planner-delete-button:hover {
+  border-color: #efb7b7;
+  background: #ffebeb;
+  color: #d93f3f;
+}
+
+.planner-delete-button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
 .planner-day-menu {
   padding: 2px 0;
   border: 0;

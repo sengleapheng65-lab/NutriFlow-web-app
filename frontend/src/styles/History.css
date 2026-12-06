@@ -494,6 +494,12 @@
   gap: 8px;
 }
 
+.history-planned-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
 .history-edit,
 .history-save,
 .history-cancel {

@@ -43,7 +43,7 @@ function MealCard({ entry, onDelete, onTogglePrepared, onToggleEaten }: {
         <span className={`planner-meal-type planner-meal-type-${entry.mealType}`}>
           {entry.mealType}
         </span>
-        <button type="button" className="planner-icon-button" onClick={() => onDelete(entry.id)} aria-label={`Delete ${entry.name}`}>
+        <button type="button" className="planner-icon-button planner-delete-button" onClick={() => onDelete(entry.id)} aria-label={`Delete ${entry.name}`}>
           <i className="bi bi-trash3" aria-hidden="true" />
         </button>
       </div>

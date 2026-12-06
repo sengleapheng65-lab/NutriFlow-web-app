@@ -7,6 +7,7 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -40,6 +41,8 @@ public class MealPlanEntry {
 
     @Column(nullable = false)
     private String name;
+    @Lob
+    private String photo;
     private int calories;
     private double protein;
     private double carbs;
@@ -64,6 +67,7 @@ public class MealPlanEntry {
     public MealPlanEntry copyTo(LocalDate date) {
         MealPlanEntry copy = new MealPlanEntry(user, date, mealType);
         copy.name = name;
+        copy.photo = photo;
         copy.calories = calories;
         copy.protein = protein;
         copy.carbs = carbs;
@@ -85,6 +89,8 @@ public class MealPlanEntry {
     public void setMealType(String mealType) { this.mealType = mealType; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+    public String getPhoto() { return photo; }
+    public void setPhoto(String photo) { this.photo = photo; }
     public int getCalories() { return calories; }
     public void setCalories(int calories) { this.calories = calories; }
     public double getProtein() { return protein; }

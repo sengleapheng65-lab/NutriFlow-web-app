@@ -248,6 +248,7 @@ function Dashboard() {
         protein: entry.protein * entry.servings,
         carbs: entry.carbs * entry.servings,
         fat: entry.fat * entry.servings,
+        photo: entry.photo,
         createdAt: `${entry.date}T12:00:00`,
         source: "planned" as const,
         planEntryId: entry.id,

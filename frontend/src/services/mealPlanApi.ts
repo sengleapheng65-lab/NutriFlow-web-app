@@ -25,6 +25,7 @@ export type MealPlanEntry = {
   prepared: boolean;
   eaten: boolean;
   sourceMealId: number | null;
+  photo?: string;
 };
 
 export type MealPlanDay = {
@@ -69,6 +70,7 @@ export type MealPlanDraft = {
   notes?: string;
   prepared?: boolean;
   eaten?: boolean;
+  photo?: string;
 };
 
 function timeZoneHeaders() {

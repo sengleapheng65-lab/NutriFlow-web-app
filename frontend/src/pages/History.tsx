@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import MacroIcon from "../components/MacroIcon";
 import type { Meal } from "../types/Meal";
+import { deleteMealPlanEntry, getMealPlan, updateMealPlanEntry, type MealPlanEntry } from "../services/mealPlanApi";
 import {
   deleteMeal as deleteMealFromApi,
   getMeals,
@@ -12,6 +13,13 @@ import {
 import "../styles/History.css";
 
 type SortOption = "newest" | "oldest" | "highest-calories" | "lowest-calories";
+type HistoryMeal = Meal & {
+  source: "saved" | "planned";
+  planEntryId?: number;
+  planDate?: string;
+  mealType?: string;
+  servings?: number;
+};
 
 // Convert a meal timestamp into a number for sorting
 function getMealTime(meal: Meal) {
@@ -102,7 +110,7 @@ function useCountUp(target: number, duration = 900) {
 
 function History() {
   // Meals returned by Spring Boot
-  const [meals, setMeals] = useState<Meal[]>([]);
+  const [meals, setMeals] = useState<HistoryMeal[]>([]);
 
   // Search, sorting and request states
   const [search, setSearch] = useState("");
@@ -120,8 +128,30 @@ function History() {
       try {
         setError("");
 
-        const backendMeals = await getMeals();
-        setMeals(backendMeals);
+        const [backendMeals, mealPlan] = await Promise.all([getMeals(), getMealPlan()]);
+        const eatenPlannedMeals: HistoryMeal[] = mealPlan.plan.flatMap((day) =>
+          day.entries
+            .filter((entry: MealPlanEntry) => entry.eaten)
+            .map((entry) => ({
+              id: -entry.id,
+              name: entry.name,
+              calories: entry.calories * entry.servings,
+              protein: entry.protein * entry.servings,
+              carbs: entry.carbs * entry.servings,
+              fat: entry.fat * entry.servings,
+              createdAt: `${entry.date}T12:00:00`,
+              photo: entry.photo,
+              source: "planned" as const,
+              planEntryId: entry.id,
+              planDate: entry.date,
+              mealType: entry.mealType,
+              servings: entry.servings,
+            })),
+        );
+        setMeals([
+          ...backendMeals.map((meal) => ({ ...meal, source: "saved" as const })),
+          ...eatenPlannedMeals,
+        ]);
       } catch {
         setError(
           "Could not load your meal history. Make sure the backend is running.",
@@ -160,7 +190,7 @@ function History() {
   }, [meals, search, selectedDate, sortOption]);
 
   const groupedMeals = useMemo(() => {
-    const groups = new Map<string, Meal[]>();
+    const groups = new Map<string, HistoryMeal[]>();
 
     displayedMeals.forEach((meal) => {
       const dateKey = getHistoryDateKey(meal.createdAt);
@@ -192,14 +222,18 @@ function History() {
   const animatedTotalFat = useCountUp(totalFat);
 
   // Delete a meal from Spring Boot
-  async function handleDeleteMeal(mealId: number) {
+  async function handleDeleteMeal(meal: HistoryMeal) {
     try {
       setError("");
 
-      await deleteMealFromApi(mealId);
+      if (meal.source === "planned" && meal.planEntryId) {
+        await deleteMealPlanEntry(meal.planEntryId);
+      } else {
+        await deleteMealFromApi(meal.id);
+      }
 
       setMeals((currentMeals) =>
-        currentMeals.filter((meal) => meal.id !== mealId),
+        currentMeals.filter((currentMeal) => currentMeal.id !== meal.id),
       );
     } catch {
       setError("Could not delete the selected meal.");
@@ -250,13 +284,37 @@ function History() {
     try {
       setError("");
       setIsSaving(true);
+      const currentMeal = meals.find((meal) => meal.id === editingMealId);
+      if (!currentMeal) throw new Error("Could not find the meal being edited.");
+
+      if (currentMeal.source === "planned" && currentMeal.planEntryId) {
+        const servings = currentMeal.servings || 1;
+        await updateMealPlanEntry(currentMeal.planEntryId, {
+          date: currentMeal.planDate || getHistoryDateKey(currentMeal.createdAt),
+          mealType: currentMeal.mealType || "snack",
+          name: editDraft.name.trim(),
+          calories: editDraft.calories / servings,
+          protein: editDraft.protein / servings,
+          carbs: editDraft.carbs / servings,
+          fat: editDraft.fat / servings,
+          servings,
+          eaten: true,
+          photo: editDraft.photo,
+        });
+        setMeals((currentMeals) =>
+          currentMeals.map((meal) => meal.id === editingMealId ? { ...meal, ...editDraft, name: editDraft.name.trim() } : meal),
+        );
+        cancelEditingMeal();
+        return;
+      }
+
       const updatedMeal = await updateMealFromApi(editingMealId, {
         ...editDraft,
         name: editDraft.name.trim(),
       });
       const savedMeal = { ...updatedMeal, photo: editDraft.photo };
       setMeals((currentMeals) =>
-        currentMeals.map((meal) => (meal.id === savedMeal.id ? savedMeal : meal)),
+        currentMeals.map((meal) => (meal.id === savedMeal.id ? { ...savedMeal, source: "saved" as const } : meal)),
       );
       cancelEditingMeal();
     } catch {
@@ -506,6 +564,7 @@ function History() {
                 </div>
 
                 <div className="history-actions">
+                  {meal.source === "planned" && editingMealId !== meal.id && <span className="history-planned-label">From meal plan</span>}
                   {editingMealId === meal.id ? (
                     <>
                       <button className="history-save" type="button" onClick={() => void saveEditingMeal()} disabled={isSaving}>
@@ -518,7 +577,7 @@ function History() {
                       <i className="bi bi-pencil" aria-hidden="true" />
                     </button>
                   )}
-                  <button className="history-delete" type="button" onClick={() => void handleDeleteMeal(meal.id)} aria-label={`Delete ${meal.name}`} title={`Delete ${meal.name}`}>
+                  <button className="history-delete" type="button" onClick={() => void handleDeleteMeal(meal)} aria-label={`Delete ${meal.name}`} title={`Delete ${meal.name}`}>
                     <i className="bi bi-trash3" aria-hidden="true" />
                   </button>
                 </div>

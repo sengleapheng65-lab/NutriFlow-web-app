@@ -156,6 +156,7 @@ public class MealPlanService {
     private void copyFromSavedMeal(MealPlanEntry entry, Meal meal) {
         entry.setSourceMealId(meal.getId());
         entry.setName(meal.getName());
+        entry.setPhoto(meal.getPhoto());
         entry.setCalories(meal.getCalories());
         entry.setProtein(meal.getProtein());
         entry.setCarbs(meal.getCarbs());
@@ -169,6 +170,7 @@ public class MealPlanService {
             if (name.length() > MAX_NAME_LENGTH) throw bad("Meal name is too long.");
             entry.setName(name);
         }
+        if (draft.photo() != null) entry.setPhoto(draft.photo());
         if (draft.calories() != null) {
             entry.setCalories((int) Math.round(inRange(draft.calories(), 0, MAX_CALORIES, "Calories")));
         }
@@ -260,7 +262,7 @@ public class MealPlanService {
     }
 
     public record EntryDraft(String date, String mealType, Long mealId, String name, Double calories,
-                             Double protein, Double carbs, Double fat, Double servings, String notes, Boolean prepared, Boolean eaten) {}
+                             Double protein, Double carbs, Double fat, Double servings, String notes, Boolean prepared, Boolean eaten, String photo) {}
 
     public record PrepItem(String name, Long sourceMealId, double totalServings, double preparedServings,
                            long totalCalories, double totalProtein, double totalCarbs, double totalFat,
