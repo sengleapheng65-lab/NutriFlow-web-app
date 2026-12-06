@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { getUserStorageKey } from "../services/userStorage";
 import {
   BrowserMultiFormatOneDReader,
   type IScannerControls,
@@ -66,6 +67,8 @@ function readFileAsDataUrl(file: File) {
 }
 
 function AddMeal() {
+  const [showTips] = useState(() => localStorage.getItem(getUserStorageKey("showNutritionTips")) !== "false");
+
   const navigate = useNavigate();
 
   // Store the form values
@@ -1261,7 +1264,7 @@ function AddMeal() {
         {/* Helpful information */}
         <aside className="meal-information">
           {/* Quick tip */}
-          <section className="meal-tip-card">
+          {showTips && <section className="meal-tip-card">
             <div className="meal-tip-icon">
               <i className="bi bi-lightbulb" aria-hidden="true" />
             </div>
@@ -1272,7 +1275,7 @@ function AddMeal() {
               Use the food label or serving information for more accurate
               nutrition values.
             </p>
-          </section>
+          </section>}
 
           {/* Live meal preview */}
           <section className="meal-preview-card">

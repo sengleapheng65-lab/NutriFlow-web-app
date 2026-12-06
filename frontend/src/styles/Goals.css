@@ -360,19 +360,6 @@
   box-shadow: 0 8px 24px var(--page-shadow);
 }
 
-.goals-tip-card::after {
-  position: absolute;
-  right: -35px;
-  bottom: -50px;
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: var(--green-light);
-  content: "";
-  opacity: 0.45;
-  pointer-events: none;
-}
-
 .goals-tip-icon {
   width: 44px;
   height: 44px;

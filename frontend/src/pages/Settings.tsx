@@ -3,13 +3,14 @@ import { Link } from "react-router-dom";
 
 import { deleteMeal as deleteMealFromApi, getMeals } from "../services/mealApi";
 import { changePassword } from "../services/authApi";
+import { getUserStorageKey } from "../services/userStorage";
 
 import "../styles/Settings.css";
 
 function Settings() {
   // Load the saved nutrition-tip preference
   const [showTips, setShowTips] = useState(() => {
-    return localStorage.getItem("showNutritionTips") !== "false";
+    return localStorage.getItem(getUserStorageKey("showNutritionTips")) !== "false";
   });
 
   // Track status messages and backend requests
@@ -28,7 +29,7 @@ function Settings() {
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    localStorage.setItem("showNutritionTips", String(showTips));
+    localStorage.setItem(getUserStorageKey("showNutritionTips"), String(showTips));
 
     // Remove the old measurement setting because it is no longer used
     localStorage.removeItem("measurementUnit");

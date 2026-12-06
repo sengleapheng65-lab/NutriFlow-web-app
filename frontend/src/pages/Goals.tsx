@@ -22,6 +22,8 @@ const defaultGoals: NutritionGoals = {
 };
 
 function Goals() {
+  const [showTips] = useState(() => localStorage.getItem(getUserStorageKey("showNutritionTips")) !== "false");
+
   // Load previously saved goals
   const [goals, setGoals] = useState<NutritionGoals>(() => {
     try {
@@ -216,7 +218,7 @@ function Goals() {
 
         {/* Right-side information */}
         <aside className="goals-information">
-          <section className="goals-tip-card">
+          {showTips && <section className="goals-tip-card">
             <div className="goals-tip-icon">
               <i className="bi bi-lightbulb" aria-hidden="true" />
             </div>
@@ -232,7 +234,7 @@ function Goals() {
               These targets are used to calculate the progress displayed on your
               Dashboard.
             </p>
-          </section>
+          </section>}
 
           <section className="goals-warning-card">
             <i className="bi bi-shield-check" aria-hidden="true" />
