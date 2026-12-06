@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import MacroIcon from "../components/MacroIcon";
 import MealBowlIcon from "../components/MealBowlIcon";
+import NotificationMenu from "../components/NotificationMenu";
 import PullToRefresh from "../components/PullToRefresh";
 import "../styles/Home.css";
 
@@ -385,9 +386,7 @@ function Home() {
                     <button type="button" aria-label="Profile">
                       <i className="bi bi-person-fill" aria-hidden="true" />
                     </button>
-                    <button type="button" aria-label="Notifications">
-                      <i className="bi bi-bell" aria-hidden="true" />
-                    </button>
+                    <NotificationMenu />
                   </div>
                 </header>
 

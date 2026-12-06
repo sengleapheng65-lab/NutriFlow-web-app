@@ -371,6 +371,7 @@
 }
 
 .meal-card-icon {
+  position: relative;
   width: 50px;
   height: 50px;
   display: grid;
@@ -425,6 +426,67 @@
 .meal-nutrition span {
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+.dashboard-edit-input {
+  width: 68px;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+}
+
+.dashboard-edit-name {
+  width: 100%;
+  min-height: 34px;
+  text-align: left;
+}
+
+.dashboard-meal-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.edit-meal-button,
+.save-meal-button,
+.cancel-meal-button {
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--green-dark);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.edit-meal-button {
+  width: 42px;
+  padding: 0;
+}
+
+.edit-meal-button:hover,
+.save-meal-button:hover {
+  border-color: var(--green);
+  background: var(--green-light);
+}
+
+.cancel-meal-button {
+  color: var(--muted);
+}
+
+.edit-meal-button:disabled,
+.save-meal-button:disabled,
+.cancel-meal-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 /* Delete button */
@@ -1030,8 +1092,28 @@
   }
 
   .delete-meal-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dashboard-meal-actions {
     grid-column: 3;
     grid-row: 1;
+    align-self: center;
+    flex-direction: column;
+  }
+
+  .dashboard-meal-actions .save-meal-button,
+  .dashboard-meal-actions .cancel-meal-button {
+    min-height: 34px;
+    padding: 0 7px;
+    font-size: 0.7rem;
+  }
+
+  .dashboard-meal-actions .edit-meal-button,
+  .dashboard-meal-actions .delete-meal-button {
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -1111,6 +1193,12 @@
   .delete-meal-button {
     grid-column: auto;
     grid-row: auto;
+  }
+
+  .dashboard-meal-actions {
+    grid-column: auto;
+    grid-row: auto;
+    flex-direction: column;
   }
 }
 

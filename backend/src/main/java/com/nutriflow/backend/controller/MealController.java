@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -49,6 +50,24 @@ public class MealController {
         meal.setUser(userRepository.findByEmailIgnoreCase(authentication.getName()).orElseThrow());
 
         // Save the meal
+        return mealRepository.save(meal);
+    }
+
+    // PUT /api/meals/{id}
+    @PutMapping("/{id}")
+    public Meal updateMeal(@PathVariable Long id, @RequestBody Meal updates, Authentication authentication) {
+        Meal meal = mealRepository.findById(id).orElseThrow();
+        if (meal.getUser() == null || !meal.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        // Keep ownership, ID, and timestamp unchanged.
+        meal.setName(updates.getName());
+        meal.setCalories(updates.getCalories());
+        meal.setProtein(updates.getProtein());
+        meal.setCarbs(updates.getCarbs());
+        meal.setFat(updates.getFat());
+        meal.setPhoto(updates.getPhoto());
         return mealRepository.save(meal);
     }
 

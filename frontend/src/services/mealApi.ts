@@ -1,4 +1,5 @@
 import type { Meal } from "../types/Meal";
+import { getUserStorageKey } from "./userStorage";
 
 // Leave this unset locally to use Vite's /api proxy. Set VITE_API_URL to the
 // deployed Render address when creating the production frontend build.
@@ -8,9 +9,27 @@ const FOOD_API_URL = `${API_URL}/foods`;
 // Use Vite's same-origin proxy locally so this works from a phone without
 // hard-coding localhost or exposing a separate cross-origin request.
 const VISION_API_URL = (import.meta.env.VITE_VISION_API_URL || "/vision-api").replace(/\/$/, "");
+const MEAL_PHOTO_OVERRIDES_KEY = "mealPhotoOverrides";
+
+function readMealPhotoOverrides(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(getUserStorageKey(MEAL_PHOTO_OVERRIDES_KEY)) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveMealPhotoOverride(id: number, photo: string | undefined) {
+  const overrides = readMealPhotoOverrides();
+  if (photo) overrides[String(id)] = photo;
+  else delete overrides[String(id)];
+  localStorage.setItem(getUserStorageKey(MEAL_PHOTO_OVERRIDES_KEY), JSON.stringify(overrides));
+}
 
 // Information entered when creating a meal
 type NewMeal = Omit<Meal, "id" | "createdAt">;
+
+export type MealUpdate = Pick<Meal, "name" | "calories" | "protein" | "carbs" | "fat" | "photo">;
 
 export type BarcodeFood = {
   barcode: string;
@@ -186,13 +205,21 @@ export async function analyzeNutritionLabel(
 
 // Get every meal from the backend
 export async function getMeals(): Promise<Meal[]> {
-  const response = await fetch(MEAL_API_URL, { credentials: "include" });
+  const response = await fetch(MEAL_API_URL, {
+    credentials: "include",
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     throw new Error("Could not load meals.");
   }
 
-  return response.json();
+  const meals = (await response.json()) as Meal[];
+  const photoOverrides = readMealPhotoOverrides();
+  return meals.map((meal) => ({
+    ...meal,
+    photo: photoOverrides[String(meal.id)] ?? meal.photo,
+  }));
 }
 
 // Send a new meal to the backend
@@ -213,6 +240,29 @@ export async function createMeal(meal: NewMeal): Promise<Meal> {
   return response.json();
 }
 
+// Update the editable details of an existing meal
+export async function updateMeal(id: number, meal: MealUpdate): Promise<Meal> {
+  const response = await fetch(`${MEAL_API_URL}/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(meal),
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not update meal.");
+  }
+
+  const updatedMeal = (await response.json()) as Meal;
+  saveMealPhotoOverride(id, meal.photo);
+  return {
+    ...updatedMeal,
+    photo: meal.photo ?? updatedMeal.photo,
+  };
+}
+
 // Delete a meal from the backend
 export async function deleteMeal(id: number): Promise<void> {
   const response = await fetch(`${MEAL_API_URL}/${id}`, {
@@ -223,4 +273,6 @@ export async function deleteMeal(id: number): Promise<void> {
   if (!response.ok) {
     throw new Error("Could not delete meal.");
   }
+
+  saveMealPhotoOverride(id, undefined);
 }

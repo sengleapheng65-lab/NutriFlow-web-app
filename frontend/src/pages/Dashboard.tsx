@@ -11,8 +11,14 @@ import { Link } from "react-router-dom";
 
 import MacroIcon from "../components/MacroIcon";
 import MealBowlIcon from "../components/MealBowlIcon";
+import NotificationMenu from "../components/NotificationMenu";
 import type { Meal } from "../types/Meal";
-import { deleteMeal as deleteMealFromApi, getMeals } from "../services/mealApi";
+import {
+  deleteMeal as deleteMealFromApi,
+  getMeals,
+  updateMeal as updateMealFromApi,
+  type MealUpdate,
+} from "../services/mealApi";
 import { getMealPlan, type MealPlanEntry } from "../services/mealPlanApi";
 
 import "../styles/Dashboard.css";
@@ -129,6 +135,9 @@ function Dashboard() {
   // Track loading and error states
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [editingMealId, setEditingMealId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<MealUpdate | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [selectedDateKey, setSelectedDateKey] = useState(() =>
     getLocalDateKey(new Date()),
@@ -321,6 +330,66 @@ function Dashboard() {
     }
   }
 
+  function startEditingMeal(meal: Meal) {
+    setError("");
+    setEditingMealId(meal.id);
+    setEditDraft({
+      name: meal.name,
+      calories: meal.calories,
+      protein: meal.protein,
+      carbs: meal.carbs ?? 0,
+      fat: meal.fat,
+      photo: meal.photo,
+    });
+  }
+
+  function updateEditingPhoto(file: File | undefined) {
+    if (!file || !editDraft) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setEditDraft((currentDraft) => currentDraft ? { ...currentDraft, photo: reader.result as string } : currentDraft);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function cancelEditingMeal() {
+    setEditingMealId(null);
+    setEditDraft(null);
+  }
+
+  async function saveEditingMeal() {
+    if (editingMealId === null || !editDraft || !editDraft.name.trim()) {
+      setError("Enter a meal name before saving.");
+      return;
+    }
+
+    if (Object.values(editDraft).some((value) => typeof value === "number" && (!Number.isFinite(value) || value < 0))) {
+      setError("Nutrition values must be zero or greater.");
+      return;
+    }
+
+    try {
+      setError("");
+      setIsSaving(true);
+      const updatedMeal = await updateMealFromApi(editingMealId, {
+        ...editDraft,
+        name: editDraft.name.trim(),
+      });
+      const savedMeal = { ...updatedMeal, photo: editDraft.photo };
+      setMeals((currentMeals) =>
+        currentMeals.map((meal) => (meal.id === savedMeal.id ? savedMeal : meal)),
+      );
+      cancelEditingMeal();
+    } catch {
+      setError("Could not save the meal changes.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   // Send the calorie percentage to the CSS circle
   const calorieRingStyle = {
     "--calorie-progress": `${calorieProgress * 3.6}deg`,
@@ -349,9 +418,9 @@ function Dashboard() {
             <h1>Good morning, {mobileProfile.firstName}</h1>
           </div>
 
-          <button type="button" aria-label="Notifications" className="mobile-notification-button">
-            <i className="bi bi-bell" aria-hidden="true" />
-          </button>
+          <div className="mobile-notification-button">
+            <NotificationMenu />
+          </div>
         </header>
 
         <Link className="mobile-plan-meals-link" to="/meal-planner">
@@ -659,61 +728,74 @@ function Dashboard() {
           /* Today's meal cards */
           <div className="dashboard-meal-list">
             {todayMeals.map((meal, index) => (
-              <article className="dashboard-meal-card" key={meal.id}>
+              <article className={`dashboard-meal-card${editingMealId === meal.id ? " dashboard-meal-editing" : ""}`} key={meal.id}>
                 <div className="meal-card-icon">
-                  {meal.photo ? (
-                    <img src={meal.photo} alt={`${meal.name} meal`} />
+                  {(editingMealId === meal.id ? editDraft?.photo : meal.photo) ? (
+                    <img src={(editingMealId === meal.id ? editDraft?.photo : meal.photo) || ""} alt={`${meal.name} meal`} />
                   ) : (
                     <MealBowlIcon />
+                  )}
+                  {editingMealId === meal.id && editDraft && (
+                    <label className="dashboard-photo-edit" title="Change meal photo">
+                      <i className="bi bi-camera" aria-hidden="true" />
+                      <input type="file" accept="image/*" onChange={(event) => updateEditingPhoto(event.target.files?.[0])} aria-label="Change meal photo" />
+                    </label>
                   )}
                 </div>
 
                 <div className="meal-card-information">
-                  <h3>{meal.name}</h3>
+                  {editingMealId === meal.id && editDraft ? (
+                    <input
+                      className="dashboard-edit-input dashboard-edit-name"
+                      value={editDraft.name}
+                      onChange={(event) => setEditDraft({ ...editDraft, name: event.target.value })}
+                      aria-label="Meal name"
+                    />
+                  ) : (
+                    <h3>{meal.name}</h3>
+                  )}
 
                 <p>{meal.source === "planned" ? "Planned meal · eaten" : `Meal ${index + 1}`}</p>
                 </div>
 
                 <div className="meal-nutrition">
-                  {/* Calories */}
-                  <div>
-                    <strong>{displayRounded(meal.calories ?? 0)}</strong>
-
-                    <span>Calories</span>
-                  </div>
-
-                  {/* Protein */}
-                  <div>
-                    <strong>{displayRounded(meal.protein ?? 0)}g</strong>
-
-                    <span>Protein</span>
-                  </div>
-
-                  {/* Carbohydrates */}
-                  <div>
-                    <strong>{displayRounded(meal.carbs ?? 0)}g</strong>
-
-                    <span>Carbs</span>
-                  </div>
-
-                  {/* Fat */}
-                  <div>
-                    <strong>{displayRounded(meal.fat ?? 0)}g</strong>
-
-                    <span>Fat</span>
-                  </div>
+                  {([
+                    ["calories", "Calories"],
+                    ["protein", "Protein"],
+                    ["carbs", "Carbs"],
+                    ["fat", "Fat"],
+                  ] as const).map(([field, label]) => (
+                    <div key={field}>
+                      {editingMealId === meal.id && editDraft ? (
+                        <input
+                          className="dashboard-edit-input"
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={editDraft[field]}
+                          onChange={(event) => setEditDraft({ ...editDraft, [field]: Number(event.target.value) })}
+                          aria-label={`${field} ${label}`}
+                        />
+                      ) : (
+                        <strong>{displayRounded(meal[field] ?? 0)}{field !== "calories" ? "g" : ""}</strong>
+                      )}
+                      <span>{label}</span>
+                    </div>
+                  ))}
                 </div>
 
                 {meal.source === "saved" ? (
-                  <button
-                    className="delete-meal-button"
-                    type="button"
-                    onClick={() => void handleDeleteMeal(meal.id)}
-                    aria-label={`Delete ${meal.name}`}
-                    title={`Delete ${meal.name}`}
-                  >
-                    <i className="bi bi-trash3" aria-hidden="true" />
-                  </button>
+                  <div className="dashboard-meal-actions">
+                    {editingMealId === meal.id ? (
+                      <>
+                        <button className="save-meal-button" type="button" onClick={() => void saveEditingMeal()} disabled={isSaving}>{isSaving ? "Saving…" : "Save"}</button>
+                        <button className="cancel-meal-button" type="button" onClick={cancelEditingMeal} disabled={isSaving}>Cancel</button>
+                      </>
+                    ) : (
+                      <button className="edit-meal-button" type="button" onClick={() => startEditingMeal(meal)} aria-label={`Edit ${meal.name}`} title={`Edit ${meal.name}`}><i className="bi bi-pencil" aria-hidden="true" /></button>
+                    )}
+                    <button className="delete-meal-button" type="button" onClick={() => void handleDeleteMeal(meal.id)} aria-label={`Delete ${meal.name}`} title={`Delete ${meal.name}`}><i className="bi bi-trash3" aria-hidden="true" /></button>
+                  </div>
                 ) : (
                   <span className="planned-meal-check" title="Marked eaten"><i className="bi bi-check-circle-fill" aria-hidden="true" /></span>
                 )}
