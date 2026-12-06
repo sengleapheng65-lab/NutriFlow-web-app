@@ -468,7 +468,7 @@ function Dashboard() {
             <div className="mobile-goal-macros">
               <div>
                 <i className="bi bi-fire" aria-hidden="true" />
-                <span>{displayRounded(animatedGoalCalories).toLocaleString()} calories burned</span>
+                <span>{displayRounded(animatedRemainingCalories).toLocaleString()} calories remaining</span>
               </div>
               <div>
                 <MealBowlIcon />
@@ -609,17 +609,17 @@ function Dashboard() {
 
         {/* Daily nutrition statistics */}
         <div className="dashboard-stats">
-          {/* Calories burned */}
+          {/* Calories remaining */}
           <article className="dashboard-stat-card">
             <div className="stat-icon burned-calories-icon">
               <i className="bi bi-fire" aria-hidden="true" />
             </div>
 
             <div className="stat-content">
-              <span>Calories burned</span>
+              <span>Calories remaining</span>
 
               <strong>
-                {displayRounded(animatedGoalCalories).toLocaleString()} kcal
+                {displayRounded(animatedRemainingCalories).toLocaleString()} kcal
               </strong>
             </div>
           </article>

@@ -405,7 +405,7 @@ function Home() {
                     <span>2,000</span>
                   </div>
                   <div className="home-mobile-goal-macros">
-                    <span><i className="bi bi-fire" aria-hidden="true" /> 2,000 calories burned</span>
+                    <span><i className="bi bi-fire" aria-hidden="true" /> 500 calories remaining</span>
                     <span><MealBowlIcon /> {animatedCalories.toLocaleString()} calories eaten</span>
                   </div>
                   <div className="home-mobile-goal-total">
