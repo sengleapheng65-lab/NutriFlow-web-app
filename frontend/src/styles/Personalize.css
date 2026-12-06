@@ -1,0 +1,203 @@
+.personalize-page {
+  min-height: 100vh;
+  padding: 36px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--green-deep), #1e6949 52%, #8fc5a8);
+}
+
+.personalize-card {
+  width: min(1050px, 100%);
+  display: grid;
+  grid-template-columns: 34% 66%;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 25px 70px rgba(5, 42, 28, 0.35);
+}
+
+.personalize-intro {
+  padding: 48px 38px;
+  background: var(--green-pale);
+  color: var(--text);
+}
+
+.personalize-intro img {
+  width: 74px;
+  height: 74px;
+  margin-bottom: 48px;
+  border-radius: 16px;
+}
+
+.personalize-eyebrow {
+  margin: 0 0 8px;
+  color: var(--green);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.personalize-intro h1 {
+  margin: 0 0 12px;
+  color: var(--green-dark);
+  font-size: clamp(2rem, 3vw, 2.7rem);
+  line-height: 1.08;
+}
+
+.personalize-intro > p:not(.personalize-eyebrow) {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.personalize-benefits {
+  margin-top: 38px;
+  display: grid;
+  gap: 13px;
+  color: var(--green-dark);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.personalize-benefits i {
+  width: 24px;
+  display: inline-block;
+  color: var(--green);
+}
+
+.personalize-form {
+  padding: 42px 48px;
+  color: var(--text);
+}
+
+.personalize-section-heading {
+  margin-bottom: 15px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.personalize-section-heading:not(:first-child) {
+  margin-top: 30px;
+}
+
+.personalize-section-heading h2 {
+  margin: 0;
+  color: var(--green-dark);
+  font-size: 1.1rem;
+}
+
+.personalize-section-heading span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.personalize-grid,
+.personalize-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.personalize-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.personalize-form input,
+.personalize-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--page-background);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.personalize-form input:focus,
+.personalize-form select:focus {
+  border-color: var(--green);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12);
+}
+
+.personalize-full-field {
+  grid-column: 1 / -1;
+}
+
+.personalize-goal-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.personalize-goal-grid small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.personalize-actions {
+  margin-top: 31px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.personalize-skip,
+.personalize-submit {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.personalize-skip {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.personalize-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: var(--green);
+  color: white;
+}
+
+.personalize-submit:hover {
+  background: var(--green-dark);
+}
+
+.personalize-submit:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+@media (max-width: 760px) {
+  .personalize-page { padding: 18px; }
+  .personalize-card { grid-template-columns: 1fr; }
+  .personalize-intro { padding: 30px 25px; }
+  .personalize-intro img { margin-bottom: 25px; }
+  .personalize-benefits { margin-top: 24px; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 0.7rem; }
+  .personalize-form { padding: 30px 25px; }
+}
+
+@media (max-width: 480px) {
+  .personalize-grid,
+  .personalize-goal-grid { grid-template-columns: 1fr; }
+  .personalize-full-field { grid-column: auto; }
+  .personalize-benefits { grid-template-columns: 1fr; }
+  .personalize-actions { align-items: stretch; flex-direction: column-reverse; }
+  .personalize-submit, .personalize-skip { width: 100%; justify-content: center; }
+}

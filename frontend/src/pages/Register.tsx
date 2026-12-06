@@ -32,7 +32,7 @@ function Register() {
     setIsSubmitting(true);
     void register(fullName, email, password)
       .then(() => login(email, password))
-      .then(() => window.location.assign("/dashboard"))
+      .then(() => window.location.assign("/personalize"))
       .catch((requestError: Error) => setServerError(requestError.message))
       .finally(() => setIsSubmitting(false));
   }
@@ -179,7 +179,7 @@ function Register() {
             </div>
 
             <div className="social-buttons">
-              <GoogleSignInButton registerIntent onSuccess={() => window.location.assign("/dashboard")} onError={setServerError} />
+              <GoogleSignInButton registerIntent onSuccess={() => window.location.assign("/personalize")} onError={setServerError} />
 
               <button
                 className="social-button facebook-button"

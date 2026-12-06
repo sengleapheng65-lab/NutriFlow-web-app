@@ -14,6 +14,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import MealPlanner from "./pages/MealPlanner";
+import Personalize from "./pages/Personalize";
 
 import AppLayout from "./components/AppLayout";
 import ThemeToggle from "./components/ThemeToggle";
@@ -56,6 +57,7 @@ function AppContent() {
 
         {/* Pages that share the application sidebar */}
         <Route element={<ProtectedRoute isLoading={isLoading} isAuthenticated={Boolean(user)} />}>
+          <Route path="/personalize" element={<Personalize />} />
           <Route element={<AppLayout isAdmin={Boolean(user?.isAdmin)} />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/meal-planner" element={<MealPlanner />} />

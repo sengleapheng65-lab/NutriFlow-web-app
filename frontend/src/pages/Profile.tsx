@@ -4,7 +4,7 @@ import "../styles/Profile.css";
 import { getUserStorageKey } from "../services/userStorage";
 import { getProfile, saveProfile } from "../services/profileApi";
 
-type Gender = "" | "male" | "female" | "prefer-not";
+type Gender = "" | "male" | "female" | "non-binary" | "prefer-not";
 
 type ActivityLevel =
   | "sedentary"
@@ -434,6 +434,7 @@ function Profile() {
                 <option value="">Select gender</option>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
+                <option value="non-binary">Non-binary</option>
                 <option value="prefer-not">Prefer not to say</option>
               </select>
             </div>
