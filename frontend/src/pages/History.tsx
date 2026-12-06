@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import MacroIcon from "../components/MacroIcon";
 import type { Meal } from "../types/Meal";
-import { deleteMeal as deleteMealFromApi, getMeals } from "../services/mealApi";
+import {
+  deleteMeal as deleteMealFromApi,
+  getMeals,
+  updateMeal as updateMealFromApi,
+  type MealUpdate,
+} from "../services/mealApi";
 
 import "../styles/History.css";
 
@@ -101,9 +106,13 @@ function History() {
 
   // Search, sorting and request states
   const [search, setSearch] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [sortOption, setSortOption] = useState<SortOption>("newest");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [editingMealId, setEditingMealId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<MealUpdate | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Load meals when the page opens
   useEffect(() => {
@@ -128,7 +137,8 @@ function History() {
   // Search and sort meals
   const displayedMeals = useMemo(() => {
     const filteredMeals = meals.filter((meal) =>
-      meal.name.toLowerCase().includes(search.trim().toLowerCase()),
+      meal.name.toLowerCase().includes(search.trim().toLowerCase()) &&
+      (!selectedDate || getHistoryDateKey(meal.createdAt) === selectedDate),
     );
 
     return [...filteredMeals].sort((firstMeal, secondMeal) => {
@@ -147,7 +157,7 @@ function History() {
           return getMealTime(secondMeal) - getMealTime(firstMeal);
       }
     });
-  }, [meals, search, sortOption]);
+  }, [meals, search, selectedDate, sortOption]);
 
   const groupedMeals = useMemo(() => {
     const groups = new Map<string, Meal[]>();
@@ -193,6 +203,66 @@ function History() {
       );
     } catch {
       setError("Could not delete the selected meal.");
+    }
+  }
+
+  function startEditingMeal(meal: Meal) {
+    setError("");
+    setEditingMealId(meal.id);
+    setEditDraft({
+      name: meal.name,
+      calories: meal.calories,
+      protein: meal.protein,
+      carbs: meal.carbs ?? 0,
+      fat: meal.fat,
+      photo: meal.photo,
+    });
+  }
+
+  function updateEditingPhoto(file: File | undefined) {
+    if (!file || !editDraft) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setEditDraft((currentDraft) => currentDraft ? { ...currentDraft, photo: reader.result as string } : currentDraft);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function cancelEditingMeal() {
+    setEditingMealId(null);
+    setEditDraft(null);
+  }
+
+  async function saveEditingMeal() {
+    if (editingMealId === null || !editDraft || !editDraft.name.trim()) {
+      setError("Enter a meal name before saving.");
+      return;
+    }
+
+    if (Object.values(editDraft).some((value) => typeof value === "number" && (!Number.isFinite(value) || value < 0))) {
+      setError("Nutrition values must be zero or greater.");
+      return;
+    }
+
+    try {
+      setError("");
+      setIsSaving(true);
+      const updatedMeal = await updateMealFromApi(editingMealId, {
+        ...editDraft,
+        name: editDraft.name.trim(),
+      });
+      const savedMeal = { ...updatedMeal, photo: editDraft.photo };
+      setMeals((currentMeals) =>
+        currentMeals.map((meal) => (meal.id === savedMeal.id ? savedMeal : meal)),
+      );
+      cancelEditingMeal();
+    } catch {
+      setError("Could not save the meal changes.");
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -283,7 +353,7 @@ function History() {
           <div>
             <h2>Logged Meals</h2>
 
-            <p>Search or sort your nutrition records.</p>
+            <p>Search, filter by date, or sort your nutrition records.</p>
           </div>
 
           <div className="history-controls">
@@ -316,6 +386,22 @@ function History() {
 
               <option value="lowest-calories">Lowest calories</option>
             </select>
+
+            <label className="history-date-filter">
+              <i className="bi bi-calendar3" aria-hidden="true" />
+              <span className="visually-hidden">Filter meals by date</span>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(event) => setSelectedDate(event.target.value)}
+                aria-label="Filter meals by month, day, and year"
+              />
+              {selectedDate && (
+                <button type="button" onClick={() => setSelectedDate("")} aria-label="Clear date filter">
+                  <i className="bi bi-x-lg" aria-hidden="true" />
+                </button>
+              )}
+            </label>
           </div>
         </div>
 
@@ -358,17 +444,32 @@ function History() {
 
                 <div className="history-list">
                   {group.meals.map((meal) => (
-                    <article className="history-meal" key={meal.id}>
+                    <article className={`history-meal${editingMealId === meal.id ? " history-meal-editing" : ""}`} key={meal.id}>
                 <div className="history-meal-icon">
-                  {meal.photo ? (
-                    <img src={meal.photo} alt={`${meal.name} meal`} />
+                  {(editingMealId === meal.id ? editDraft?.photo : meal.photo) ? (
+                    <img src={(editingMealId === meal.id ? editDraft?.photo : meal.photo) || ""} alt={`${meal.name} meal`} />
                   ) : (
                     <i className="bi bi-egg-fried" aria-hidden="true" />
+                  )}
+                  {editingMealId === meal.id && editDraft && (
+                    <label className="history-photo-edit" title="Change meal photo">
+                      <i className="bi bi-camera" aria-hidden="true" />
+                      <input type="file" accept="image/*" onChange={(event) => updateEditingPhoto(event.target.files?.[0])} aria-label="Change meal photo" />
+                    </label>
                   )}
                 </div>
 
                 <div className="history-meal-name">
-                  <h3>{meal.name}</h3>
+                  {editingMealId === meal.id && editDraft ? (
+                    <input
+                      className="history-edit-input history-edit-name"
+                      value={editDraft.name}
+                      onChange={(event) => setEditDraft({ ...editDraft, name: event.target.value })}
+                      aria-label="Meal name"
+                    />
+                  ) : (
+                    <h3>{meal.name}</h3>
+                  )}
 
                   {/* Display this meal's saved date */}
                   <span className="history-meal-date">
@@ -379,36 +480,48 @@ function History() {
                 </div>
 
                 <div className="history-nutrients">
-                  <span>
-                    <strong>{meal.calories}</strong>
-                    kcal
-                  </span>
-
-                  <span>
-                    <strong>{meal.protein}g</strong>
-                    protein
-                  </span>
-
-                  <span>
-                    <strong>{meal.carbs ?? 0}g</strong>
-                    carbs
-                  </span>
-
-                  <span>
-                    <strong>{meal.fat}g</strong>
-                    fat
-                  </span>
+                  {([
+                    ["calories", "kcal"],
+                    ["protein", "g protein"],
+                    ["carbs", "g carbs"],
+                    ["fat", "g fat"],
+                  ] as const).map(([field, label]) => (
+                    <span key={field}>
+                      {editingMealId === meal.id && editDraft ? (
+                        <input
+                          className="history-edit-input"
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={editDraft[field]}
+                          onChange={(event) => setEditDraft({ ...editDraft, [field]: Number(event.target.value) })}
+                          aria-label={`${field} ${label}`}
+                        />
+                      ) : (
+                        <strong>{field === "carbs" ? meal.carbs ?? 0 : meal[field]}</strong>
+                      )}
+                      {editingMealId !== meal.id && label}
+                    </span>
+                  ))}
                 </div>
 
-                <button
-                  className="history-delete"
-                  type="button"
-                  onClick={() => void handleDeleteMeal(meal.id)}
-                  aria-label={`Delete ${meal.name}`}
-                  title={`Delete ${meal.name}`}
-                >
-                  <i className="bi bi-trash3" aria-hidden="true" />
-                </button>
+                <div className="history-actions">
+                  {editingMealId === meal.id ? (
+                    <>
+                      <button className="history-save" type="button" onClick={() => void saveEditingMeal()} disabled={isSaving}>
+                        {isSaving ? "Saving…" : "Save"}
+                      </button>
+                      <button className="history-cancel" type="button" onClick={cancelEditingMeal} disabled={isSaving}>Cancel</button>
+                    </>
+                  ) : (
+                    <button className="history-edit" type="button" onClick={() => startEditingMeal(meal)} aria-label={`Edit ${meal.name}`} title={`Edit ${meal.name}`}>
+                      <i className="bi bi-pencil" aria-hidden="true" />
+                    </button>
+                  )}
+                  <button className="history-delete" type="button" onClick={() => void handleDeleteMeal(meal.id)} aria-label={`Delete ${meal.name}`} title={`Delete ${meal.name}`}>
+                    <i className="bi bi-trash3" aria-hidden="true" />
+                  </button>
+                </div>
                     </article>
                   ))}
                 </div>
