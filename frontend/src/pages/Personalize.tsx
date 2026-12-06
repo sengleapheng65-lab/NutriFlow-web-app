@@ -32,11 +32,46 @@ const defaultForm: PersonalizeForm = {
   fat: 65,
 };
 
+function getRecommendedGoals(form: PersonalizeForm) {
+  const age = Number(form.age);
+  const height = Number(form.height);
+  const weight = Number(form.weight);
+
+  if (!age || !height || !weight || age < 13 || height < 50 || weight < 20) {
+    return {
+      calories: 2000,
+      protein: 120,
+      carbs: 250,
+      fat: 65,
+    };
+  }
+
+  // Mifflin-St Jeor estimate. When sex is not provided, use the midpoint
+  // between the common male and female constants.
+  const maleBmr = 10 * weight + 6.25 * height - 5 * age + 5;
+  const femaleBmr = 10 * weight + 6.25 * height - 5 * age - 161;
+  const bmr = form.gender === "male" ? maleBmr : form.gender === "female" ? femaleBmr : (maleBmr + femaleBmr) / 2;
+  const activityMultipliers: Record<ActivityLevel, number> = {
+    sedentary: 1.2,
+    light: 1.375,
+    moderate: 1.55,
+    active: 1.725,
+    "very-active": 1.9,
+  };
+  const calories = Math.max(1200, Math.round((bmr * activityMultipliers[form.activityLevel]) / 50) * 50);
+  const protein = Math.max(1, Math.round(weight * 1.6));
+  const fat = Math.max(1, Math.round((calories * 0.25) / 9));
+  const carbs = Math.max(1, Math.round((calories - protein * 4 - fat * 9) / 4));
+
+  return { calories, protein, carbs, fat };
+}
+
 function Personalize() {
   const navigate = useNavigate();
   const [form, setForm] = useState<PersonalizeForm>(defaultForm);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [goalsCustomized, setGoalsCustomized] = useState(false);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -57,9 +92,23 @@ function Personalize() {
     });
   }, []);
 
+  useEffect(() => {
+    if (goalsCustomized) return;
+    setForm((current) => ({ ...current, ...getRecommendedGoals(current) }));
+  }, [form.age, form.gender, form.height, form.weight, form.activityLevel, goalsCustomized]);
+
   function updateField(field: keyof PersonalizeForm, value: string | number) {
     setForm((current) => ({ ...current, [field]: value }));
     setError("");
+  }
+
+  function updateGoal(field: "calories" | "protein" | "carbs" | "fat", value: number) {
+    setGoalsCustomized(true);
+    updateField(field, value);
+  }
+
+  function recalculateGoals() {
+    setGoalsCustomized(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -126,14 +175,14 @@ function Personalize() {
 
           <div className="personalize-section-heading">
             <h2>Daily targets</h2>
-            <span>You can adjust these later</span>
+            <button type="button" className="personalize-recalculate" onClick={recalculateGoals}>Use recommended goals</button>
           </div>
 
           <div className="personalize-goal-grid">
-            <label>Calories<input type="number" min="1" value={form.calories} onChange={(event) => updateField("calories", Number(event.target.value))} /><small>kcal</small></label>
-            <label>Protein<input type="number" min="1" value={form.protein} onChange={(event) => updateField("protein", Number(event.target.value))} /><small>grams</small></label>
-            <label>Carbs<input type="number" min="1" value={form.carbs} onChange={(event) => updateField("carbs", Number(event.target.value))} /><small>grams</small></label>
-            <label>Fat<input type="number" min="1" value={form.fat} onChange={(event) => updateField("fat", Number(event.target.value))} /><small>grams</small></label>
+            <label>Calories<input type="number" min="1" value={form.calories} onChange={(event) => updateGoal("calories", Number(event.target.value))} /><small>kcal · estimated starting point</small></label>
+            <label>Protein<input type="number" min="1" value={form.protein} onChange={(event) => updateGoal("protein", Number(event.target.value))} /><small>grams</small></label>
+            <label>Carbs<input type="number" min="1" value={form.carbs} onChange={(event) => updateGoal("carbs", Number(event.target.value))} /><small>grams</small></label>
+            <label>Fat<input type="number" min="1" value={form.fat} onChange={(event) => updateGoal("fat", Number(event.target.value))} /><small>grams</small></label>
           </div>
 
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
