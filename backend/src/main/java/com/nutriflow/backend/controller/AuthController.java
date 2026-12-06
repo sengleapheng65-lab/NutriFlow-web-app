@@ -198,6 +198,20 @@ public class AuthController {
         if (request.getSession(false) != null) request.getSession(false).invalidate();
     }
 
+    @PostMapping("/change-password")
+    public Map<String, String> changePassword(@RequestBody ChangePasswordRequest request, Authentication authentication) {
+        if (request.currentPassword() == null || request.newPassword() == null || request.newPassword().length() < 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your new password must be at least 8 characters.");
+        }
+        User user = users.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your current password is incorrect.");
+        }
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        users.save(user);
+        return Map.of("message", "Your password has been changed.");
+    }
+
     @PostMapping("/forgot-password")
     public Map<String, String> forgotPassword(@RequestBody ForgotPasswordRequest request) {
         users.findByEmailIgnoreCase(normalizeEmail(request.email())).ifPresent(passwordResetService::sendResetEmail);
@@ -239,6 +253,7 @@ public class AuthController {
     public record GoogleCodeRequest(String code, Boolean register) {}
     public record ForgotPasswordRequest(String email) {}
     public record ResetPasswordRequest(String token, String password) {}
+    public record ChangePasswordRequest(String currentPassword, String newPassword) {}
 
     private static class ExistingGoogleAccountException extends RuntimeException {
         private static final long serialVersionUID = 1L;

@@ -95,6 +95,16 @@ export async function logout(): Promise<void> {
   localStorage.removeItem("activeUserEmail");
 }
 
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const response = await fetch(`${API_URL}/auth/change-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  if (!response.ok) throw new Error(await readError(response, `Could not change your password (status ${response.status}).`));
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
   const response = await fetch(`${API_URL}/auth/forgot-password`, {
     method: "POST",

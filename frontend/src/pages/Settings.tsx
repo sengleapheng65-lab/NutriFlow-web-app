@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { deleteMeal as deleteMealFromApi, getMeals } from "../services/mealApi";
+import { changePassword } from "../services/authApi";
 
 import "../styles/Settings.css";
 
@@ -15,6 +16,13 @@ function Settings() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isClearing, setIsClearing] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Save application preferences
   function handleSave(event: FormEvent<HTMLFormElement>) {
@@ -27,6 +35,32 @@ function Settings() {
 
     setError("");
     setMessage("Your application preferences were saved.");
+  }
+
+  async function handleChangePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setError("The new passwords do not match.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError("Your new password must be at least 8 characters.");
+      return;
+    }
+    try {
+      setIsChangingPassword(true);
+      setMessage("");
+      setError("");
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setMessage("Your password was changed successfully.");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not change your password.");
+    } finally {
+      setIsChangingPassword(false);
+    }
   }
 
   // Delete all meals from the Spring Boot backend
@@ -149,6 +183,32 @@ function Settings() {
               <button className="settings-save-button" type="submit">
                 <i className="bi bi-check-lg" aria-hidden="true" />
                 Save Preferences
+              </button>
+            </div>
+          </form>
+
+          {/* Account security */}
+          <form className="settings-card" onSubmit={(event) => void handleChangePassword(event)}>
+            <div className="settings-card-heading">
+              <div className="settings-card-icon security-icon">
+                <i className="bi bi-shield-lock" aria-hidden="true" />
+              </div>
+              <div>
+                <h2>Account Security</h2>
+                <p>Change the password used to sign in.</p>
+              </div>
+            </div>
+
+            <div className="settings-password-grid">
+              <label>Current password<div className="settings-password-input"><input type={showCurrentPassword ? "text" : "password"} autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /><button type="button" onClick={() => setShowCurrentPassword((visible) => !visible)} aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}><i className={showCurrentPassword ? "bi bi-eye-slash" : "bi bi-eye"} aria-hidden="true" /></button></div></label>
+              <label>New password<div className="settings-password-input"><input type={showNewPassword ? "text" : "password"} autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /><button type="button" onClick={() => setShowNewPassword((visible) => !visible)} aria-label={showNewPassword ? "Hide new password" : "Show new password"}><i className={showNewPassword ? "bi bi-eye-slash" : "bi bi-eye"} aria-hidden="true" /></button></div></label>
+              <label>Confirm new password<div className="settings-password-input"><input type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required /><button type="button" onClick={() => setShowConfirmPassword((visible) => !visible)} aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}><i className={showConfirmPassword ? "bi bi-eye-slash" : "bi bi-eye"} aria-hidden="true" /></button></div></label>
+            </div>
+
+            <div className="settings-save-area">
+              <button className="settings-save-button" type="submit" disabled={isChangingPassword}>
+                <i className="bi bi-key" aria-hidden="true" />
+                {isChangingPassword ? "Changing..." : "Change Password"}
               </button>
             </div>
           </form>
