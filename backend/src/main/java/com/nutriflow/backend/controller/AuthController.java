@@ -242,8 +242,9 @@ public class AuthController {
     }
 
     private boolean needsPersonalization(User user) {
-        return isBlank(user.getAge()) || isBlank(user.getHeight()) || isBlank(user.getWeight())
-            || isBlank(user.getActivityLevel());
+        return !user.isPersonalizationSkipped()
+            && (isBlank(user.getAge()) || isBlank(user.getHeight()) || isBlank(user.getWeight())
+            || isBlank(user.getActivityLevel()));
     }
 
     private boolean isBlank(String value) {

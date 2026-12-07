@@ -35,6 +35,7 @@ public class User {
     private String height;
     private String weight;
     private String activityLevel;
+    private boolean personalizationSkipped;
     @Lob
     private String photo;
 
@@ -63,6 +64,7 @@ public class User {
     public String getHeight() { return height; }
     public String getWeight() { return weight; }
     public String getActivityLevel() { return activityLevel; }
+    public boolean isPersonalizationSkipped() { return personalizationSkipped; }
     public String getPhoto() { return photo; }
     public void setFullName(String fullName) { this.fullName = fullName; }
     public void setBio(String bio) { this.bio = bio; }
@@ -71,6 +73,7 @@ public class User {
     public void setHeight(String height) { this.height = height; }
     public void setWeight(String weight) { this.weight = weight; }
     public void setActivityLevel(String activityLevel) { this.activityLevel = activityLevel; }
+    public void setPersonalizationSkipped(boolean personalizationSkipped) { this.personalizationSkipped = personalizationSkipped; }
     public void setPhoto(String photo) { this.photo = photo; }
 
     public List<String> getDietaryRestrictions() { return dietaryRestrictions; }

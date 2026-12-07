@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { getProfile, saveProfile } from "../services/profileApi";
+import { getProfile, saveProfile, skipPersonalization } from "../services/profileApi";
 import { getCurrentUser } from "../services/authApi";
 import { getUserStorageKey } from "../services/userStorage";
 import "../styles/Personalize.css";
@@ -89,6 +89,7 @@ function Personalize() {
   const [goalsCustomized, setGoalsCustomized] = useState(false);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isSkipping, setIsSkipping] = useState(false);
 
   useEffect(() => {
     void Promise.all([getCurrentUser(), getProfile()]).then(([user, profile]) => {
@@ -167,6 +168,22 @@ function Personalize() {
     }
   }
 
+  async function handleSkip() {
+    setIsSkipping(true);
+    setError("");
+
+    try {
+      const skippedProfile = await skipPersonalization();
+      localStorage.setItem(getUserStorageKey("userProfile"), JSON.stringify(skippedProfile));
+      window.dispatchEvent(new Event("profileUpdated"));
+      navigate("/dashboard", { replace: true });
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not skip personalization.");
+    } finally {
+      setIsSkipping(false);
+    }
+  }
+
   return (
     <main className="personalize-page">
       <section className="personalize-card">
@@ -233,8 +250,8 @@ function Personalize() {
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
           <div className="personalize-actions">
-            <button type="button" className="personalize-skip" onClick={() => navigate("/dashboard", { replace: true })}>Skip for now</button>
-            <button type="submit" className="personalize-submit" disabled={isSaving}>{isSaving ? "Saving…" : "Continue to dashboard"}<i className="bi bi-arrow-right" aria-hidden="true" /></button>
+            <button type="button" className="personalize-skip" onClick={() => void handleSkip()} disabled={isSaving || isSkipping}>{isSkipping ? "Skipping…" : "Skip for now"}</button>
+            <button type="submit" className="personalize-submit" disabled={isSaving || isSkipping}>{isSaving ? "Saving…" : "Continue to dashboard"}<i className="bi bi-arrow-right" aria-hidden="true" /></button>
           </div>
         </form>
       </section>

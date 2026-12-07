@@ -28,3 +28,12 @@ export async function saveProfile(profile: UserProfile): Promise<UserProfile> {
   if (!response.ok) throw await profileError(response);
   return response.json();
 }
+
+export async function skipPersonalization(): Promise<UserProfile> {
+  const response = await fetch(`${API_URL}/profile/skip-personalization`, {
+    method: "PUT",
+    credentials: "include",
+  });
+  if (!response.ok) throw await profileError(response);
+  return response.json();
+}

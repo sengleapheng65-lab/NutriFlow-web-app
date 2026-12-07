@@ -49,6 +49,13 @@ public class ProfileController {
         return response(users.save(user));
     }
 
+    @PutMapping("/skip-personalization")
+    public ProfileResponse skipPersonalization(Authentication authentication) {
+        User user = findUser(authentication);
+        user.setPersonalizationSkipped(true);
+        return response(users.save(user));
+    }
+
     private User findUser(Authentication authentication) {
         return users.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
     }
