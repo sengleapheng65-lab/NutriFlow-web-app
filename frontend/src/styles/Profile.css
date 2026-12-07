@@ -97,6 +97,159 @@
   gap: 18px;
 }
 
+/* ================================
+   DIET AND ALLERGY PREFERENCES
+   ================================ */
+
+.profile-restrictions-section {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding: 28px 34px 30px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--green-pale) 35%, var(--surface));
+}
+
+.profile-restrictions-section .profile-section-heading {
+  align-items: flex-start;
+}
+
+.profile-restrictions-section .profile-section-heading > div {
+  min-width: 0;
+}
+
+.profile-restrictions-section .profile-section-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.restriction-groups {
+  padding-top: 22px;
+  display: grid;
+  grid-template-columns: minmax(180px, 0.6fr) minmax(0, 1.4fr);
+  gap: 28px;
+}
+
+.restriction-group h3 {
+  margin: 0 0 11px;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.restriction-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.restriction-option {
+  min-height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.82rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.restriction-option:hover,
+.restriction-option.selected {
+  border-color: var(--green);
+  background: var(--green-light);
+  color: var(--green-dark);
+}
+
+.restriction-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.restriction-option > i:first-of-type {
+  color: var(--green);
+  font-size: 1rem;
+}
+
+.restriction-fish-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: var(--green);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.restriction-fish-icon circle {
+  fill: var(--green);
+  stroke: none;
+}
+
+.restriction-crab-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: var(--green);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.restriction-nut-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: var(--green);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.restriction-peanut-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: var(--green);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.55;
+}
+
+.restriction-option span {
+  min-width: 0;
+  flex: 1;
+}
+
+.restriction-check {
+  color: var(--green);
+  opacity: 0;
+  font-size: 0.95rem;
+}
+
+.restriction-option.selected .restriction-check {
+  opacity: 1;
+}
+
+.restriction-note {
+  margin-top: 12px;
+  display: block;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
 .profile-stat {
   min-height: 128px;
   padding: 20px 22px;
@@ -293,6 +446,12 @@
   padding: 32px 34px 20px;
 }
 
+/* Keep the preferences below Personal Details on larger screens. */
+.profile-card > .profile-restrictions-section {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
 .profile-section-heading {
   padding-bottom: 18px;
   display: flex;
@@ -372,8 +531,8 @@
    ================================ */
 
 .profile-actions {
-  grid-column: 2;
-  grid-row: 2;
+  grid-column: 1 / -1;
+  grid-row: 3;
   padding: 14px 34px 30px;
   border-top: 1px solid var(--border);
   display: flex;
@@ -458,6 +617,44 @@
 }
 
 /* ================================
+   TABLET PROFILE LAYOUT
+   ================================ */
+
+@media (min-width: 651px) and (max-width: 1024px) {
+  .profile-card {
+    display: block;
+  }
+
+  .profile-photo-section {
+    padding: 28px 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .profile-form-section {
+    padding: 30px 32px 24px;
+  }
+
+  .profile-restrictions-section {
+    padding: 28px 32px 30px;
+  }
+
+  .restriction-groups {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .restriction-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .profile-actions {
+    padding: 18px 32px 28px;
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* ================================
    PHONE
    ================================ */
 
@@ -535,6 +732,15 @@
 
   .profile-form-section {
     padding: 22px 17px;
+  }
+
+  .profile-restrictions-section {
+    padding: 22px 17px 24px;
+  }
+
+  .restriction-groups {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 
   .profile-form-grid {

@@ -71,6 +71,7 @@ function Personalize() {
   const [form, setForm] = useState<PersonalizeForm>(defaultForm);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>([]);
   const [goalsCustomized, setGoalsCustomized] = useState(false);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -79,6 +80,7 @@ function Personalize() {
     void Promise.all([getCurrentUser(), getProfile()]).then(([user, profile]) => {
       setFullName(profile.fullName || user?.fullName || "");
       setEmail(profile.email || user?.email || "");
+      setDietaryRestrictions(profile.dietaryRestrictions || []);
       setForm((current) => ({
         ...current,
         age: profile.age || "",
@@ -127,6 +129,7 @@ function Personalize() {
         weight: form.weight,
         activityLevel: form.activityLevel,
         photo: "",
+        dietaryRestrictions,
       });
       localStorage.setItem(getUserStorageKey("userProfile"), JSON.stringify(savedProfile));
       localStorage.setItem(getUserStorageKey("nutritionGoals"), JSON.stringify({

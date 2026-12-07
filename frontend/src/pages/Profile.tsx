@@ -23,6 +23,7 @@ export type UserProfile = {
   weight: string;
   activityLevel: ActivityLevel;
   photo: string;
+  dietaryRestrictions: string[];
 };
 
 const defaultProfile: UserProfile = {
@@ -35,7 +36,22 @@ const defaultProfile: UserProfile = {
   weight: "",
   activityLevel: "moderate",
   photo: "",
+  dietaryRestrictions: [],
 };
+
+const restrictionOptions = [
+  { value: "vegan", label: "Vegan", icon: "bi-leaf", group: "Diet preferences" },
+  { value: "vegetarian", label: "Vegetarian", icon: "bi-flower1", group: "Diet preferences" },
+  { value: "gluten", label: "Gluten", icon: "bi-dash-circle", group: "Allergens to avoid" },
+  { value: "milk", label: "Milk", icon: "bi-cup-hot", group: "Allergens to avoid" },
+  { value: "eggs", label: "Eggs", icon: "bi-egg", group: "Allergens to avoid" },
+  { value: "peanuts", label: "Peanuts", icon: "peanuts", group: "Allergens to avoid" },
+  { value: "nuts", label: "Tree nuts", icon: "nuts", group: "Allergens to avoid" },
+  { value: "soybeans", label: "Soy", icon: "bi-flower2", group: "Allergens to avoid" },
+  { value: "fish", label: "Fish", icon: "fish", group: "Allergens to avoid" },
+  { value: "crustaceans", label: "Crustaceans", icon: "crustaceans", group: "Allergens to avoid" },
+  { value: "sesame-seeds", label: "Sesame", icon: "bi-circle", group: "Allergens to avoid" },
+];
 
 // Load a previously saved profile
 function loadProfile(): UserProfile {
@@ -151,6 +167,16 @@ function Profile() {
       [field]: value,
     }));
 
+    setMessage("");
+  }
+
+  function toggleRestriction(value: string) {
+    setProfile((currentProfile) => {
+      const restrictions = currentProfile.dietaryRestrictions.includes(value)
+        ? currentProfile.dietaryRestrictions.filter((item) => item !== value)
+        : [...currentProfile.dietaryRestrictions, value];
+      return { ...currentProfile, dietaryRestrictions: restrictions };
+    });
     setMessage("");
   }
 
@@ -514,6 +540,67 @@ function Profile() {
               </small>
             </div>
           </div>
+        </section>
+
+        {/* Dietary and allergy preferences */}
+        <section className="profile-form-section profile-restrictions-section">
+          <div className="profile-section-heading">
+            <i className="bi bi-shield-check" aria-hidden="true" />
+            <div>
+              <h2>Diet & allergy warnings</h2>
+              <p>Select anything you avoid. Barcode scans will warn you when a product may conflict.</p>
+            </div>
+          </div>
+
+          <div className="restriction-groups">
+            {["Diet preferences", "Allergens to avoid"].map((group) => (
+              <div className="restriction-group" key={group}>
+                <h3>{group}</h3>
+                <div className="restriction-grid">
+                  {restrictionOptions.filter((option) => option.group === group).map((option) => {
+                    const selected = profile.dietaryRestrictions.includes(option.value);
+                    return (
+                      <label className={`restriction-option${selected ? " selected" : ""}`} key={option.value}>
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={() => toggleRestriction(option.value)}
+                        />
+                        {option.icon === "fish" ? (
+                          <svg className="restriction-fish-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 12c2.2-4 5.4-6 9-6 3.2 0 5.8 2 7.2 6-1.4 4-4 6-7.2 6-3.6 0-6.8-2-9-6Z" />
+                            <path d="m19 12 3-3v6l-3-3Z" />
+                            <circle cx="9.5" cy="10.2" r=".9" />
+                          </svg>
+                        ) : option.icon === "crustaceans" ? (
+                          <svg className="restriction-crab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M8 9.5C5.5 8 3.5 9 2.5 11c1.8-.2 3 .5 3.8 1.7M16 9.5c2.5-1.5 4.5-.5 5.5 1.5-1.8-.2-3 .5-3.8 1.7" />
+                            <path d="M7 12.5c0-2.2 2.2-4 5-4s5 1.8 5 4v2.2c0 2-2.2 3.3-5 3.3s-5-1.3-5-3.3v-2.2Z" />
+                            <path d="M9 18v2M15 18v2M5.5 14.5 3 16M18.5 14.5 21 16M9.5 11.5h.01M14.5 11.5h.01" />
+                          </svg>
+                        ) : option.icon === "nuts" ? (
+                          <svg className="restriction-nut-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M7 11c0-3.4 2.2-6 5-6s5 2.6 5 6c0 4.2-2.2 7-5 7s-5-2.8-5-7Z" />
+                            <path d="M8.5 8.5c1.4-1.2 3.5-1.7 5.5-.8M9 19h6M12 5V3M9.5 3h5" />
+                          </svg>
+                        ) : option.icon === "peanuts" ? (
+                          <svg className="restriction-peanut-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M8.5 6.5C6.2 5.8 4.5 7.3 5 9.5c-2.1.8-2.5 3.4-.6 4.7-.8 2.2.9 4.4 3.2 4.1 1 1.9 3.8 2 4.8.1 2.1.8 4.1-.9 3.6-3 2-1 2.1-3.8.2-4.8.7-2.1-1-4.2-3.1-3.8-1-1.8-3.8-1.9-4.6-.3Z" />
+                            <path d="M8 9.5c1.5 1 1.5 2.2 0 3.2s-1.5 2.2 0 3.2M13.5 8.5c1.5 1 1.5 2.2 0 3.2s-1.5 2.2 0 3.2" />
+                          </svg>
+                        ) : (
+                          <i className={`bi ${option.icon}`} aria-hidden="true" />
+                        )}
+                        <span>{option.label}</span>
+                        <i className="bi bi-check-circle-fill restriction-check" aria-hidden="true" />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          <small className="restriction-note">Warnings are based on product data and should not replace checking the package label.</small>
         </section>
 
         {/* Form buttons */}

@@ -52,6 +52,13 @@ class FoodItem(BaseModel):
 class NutritionResponse(BaseModel):
     items: List[FoodItem]
     total_calories: int
+    detected_allergens: List[str] = Field(
+        description=(
+            "Visible or likely allergens using only these lowercase keys: gluten, milk, "
+            "eggs, peanuts, nuts, soybeans, fish, crustaceans, sesame-seeds. "
+            "Return an empty list when none can be identified."
+        )
+    )
     confidence_explanation: str
 
 
@@ -102,7 +109,11 @@ async def analyze_food_image(file: UploadFile = File(...)):
                             "text": (
                                 "Analyze this food image. Identify all visible food items, "
                                 "estimate portions, and estimate calories, protein, carbs, "
-                                "and fat. Keep the response concise and return only valid JSON "
+                                "and fat. Also identify visible or likely food allergens. "
+                                "For example, an image of an egg should include `eggs` in "
+                                "detected_allergens. Do not guess hidden ingredients; return "
+                                "an empty list when an allergen cannot be identified. Keep the "
+                                "response concise and return only valid JSON "
                                 "matching this schema: "
                                 f"{json.dumps(NutritionResponse.model_json_schema())}"
                             ),

@@ -893,6 +893,45 @@
   line-height: 1.45;
 }
 
+.barcode-warning {
+  margin-top: 13px;
+  padding: 13px 14px;
+  border: 1px solid #efc36a;
+  border-radius: 12px;
+  background: #fff8e7;
+  color: #77520b;
+}
+
+.barcode-warning-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.barcode-warning-heading i {
+  color: #d99600;
+}
+
+.barcode-warning ul {
+  margin: 8px 0 6px 23px;
+  padding: 0;
+}
+
+.barcode-warning small {
+  color: #866a2b;
+  font-size: 0.75rem;
+}
+
+:root[data-theme="dark"] .barcode-warning {
+  border-color: rgba(244, 193, 79, 0.45);
+  background: rgba(121, 83, 8, 0.22);
+  color: #f6d98b;
+}
+
+:root[data-theme="dark"] .barcode-warning small {
+  color: #e2c878;
+}
+
 :root[data-theme="dark"] .barcode-scanner {
   border-color: rgba(79, 202, 136, 0.24);
   background: linear-gradient(145deg, rgba(18, 99, 63, 0.35), var(--surface) 72%);

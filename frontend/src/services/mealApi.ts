@@ -41,6 +41,10 @@ export type BarcodeFood = {
   protein: number;
   carbs: number;
   fat: number;
+  allergens?: string[];
+  vegan?: boolean | null;
+  vegetarian?: boolean | null;
+  warnings?: string[];
 };
 
 export type PhotoNutritionResponse = {
@@ -53,6 +57,7 @@ export type PhotoNutritionResponse = {
     fat_g: number;
   }>;
   total_calories: number;
+  detected_allergens?: string[];
   confidence_explanation: string;
 };
 

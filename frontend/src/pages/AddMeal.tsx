@@ -54,6 +54,25 @@ function createConciseMealName(itemNames: string[]) {
     : summary;
 }
 
+function readDietaryRestrictions(): string[] {
+  try {
+    const savedProfile = localStorage.getItem(getUserStorageKey("userProfile"));
+    const profile = savedProfile ? JSON.parse(savedProfile) as { dietaryRestrictions?: unknown } : null;
+    return Array.isArray(profile?.dietaryRestrictions)
+      ? profile.dietaryRestrictions.filter((value): value is string => typeof value === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function createPhotoWarnings(detectedAllergens: string[] | undefined): string[] {
+  const restrictions = readDietaryRestrictions();
+  return (detectedAllergens || [])
+    .filter((allergen) => restrictions.includes(allergen))
+    .map((allergen) => `Contains ${allergen.replace("-", " ")}`);
+}
+
 function readFileAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -85,6 +104,7 @@ function AddMeal() {
   const [barcode, setBarcode] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scanStatus, setScanStatus] = useState("");
+  const [barcodeWarnings, setBarcodeWarnings] = useState<string[]>([]);
   const [isLookingUpBarcode, setIsLookingUpBarcode] = useState(false);
   const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
   const [photoStatus, setPhotoStatus] = useState("");
@@ -237,9 +257,11 @@ function AddMeal() {
     stopScanner();
     setIsLookingUpBarcode(true);
     setScanStatus("Looking up product nutrition…");
+    setBarcodeWarnings([]);
 
     try {
       const food = await getFoodByBarcode(trimmedBarcode);
+      setBarcodeWarnings(food.warnings || []);
 
       setName(food.name || `Product barcode: ${trimmedBarcode}`);
       setCalories(formatNutritionValue(food.calories));
@@ -277,12 +299,14 @@ function AddMeal() {
 
     setIsAnalyzingPhoto(true);
     setPhotoStatus("Analyzing your meal photo…");
+    setBarcodeWarnings([]);
     setError("");
 
     try {
       const result = await analyzeMealPhoto(file);
       const firstItem = result.items[0];
       if (!firstItem) throw new Error("No food was detected.");
+      setBarcodeWarnings(createPhotoWarnings(result.detected_allergens));
 
       setName(createConciseMealName(result.items.map((item) => item.name)));
       setCalories(formatNutritionValue(result.total_calories));
@@ -899,6 +923,18 @@ function AddMeal() {
                   {photoStatus}
                 </p>
               )}
+              {barcodeWarnings.length > 0 && (
+                <div className="barcode-warning" role="alert">
+                  <div className="barcode-warning-heading">
+                    <i className="bi bi-exclamation-triangle-fill" aria-hidden="true" />
+                    <strong>Check this meal</strong>
+                  </div>
+                  <ul>
+                    {barcodeWarnings.map((warning) => <li key={warning}>{warning}</li>)}
+                  </ul>
+                  <small>NutriVision detected a possible conflict with your saved preferences.</small>
+                </div>
+              )}
             </section>}
 
             {captureMode === "label" && <section className="label-scanner capture-mode-panel" aria-labelledby="label-scanner-title">
@@ -1098,6 +1134,18 @@ function AddMeal() {
                 <p className="barcode-status" role="status">
                   {scanStatus}
                 </p>
+              )}
+              {barcodeWarnings.length > 0 && (
+                <div className="barcode-warning" role="alert">
+                  <div className="barcode-warning-heading">
+                    <i className="bi bi-exclamation-triangle-fill" aria-hidden="true" />
+                    <strong>Check this product</strong>
+                  </div>
+                  <ul>
+                    {barcodeWarnings.map((warning) => <li key={warning}>{warning}</li>)}
+                  </ul>
+                  <small>Review the package label before eating this product.</small>
+                </div>
               )}
             </section>}
             </section>

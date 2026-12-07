@@ -18,6 +18,7 @@ function Register() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const accountAlreadyExists = serverError.toLowerCase().includes("already exists");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -169,7 +170,17 @@ function Register() {
               )}
             </div>
 
-            {serverError && <div className="alert alert-danger py-2">{serverError}</div>}
+            {serverError && accountAlreadyExists ? (
+              <div className="alert alert-warning py-2" role="alert">
+                <span>This account already exists. </span>
+                <Link to="/login" className="alert-link">
+                  Sign in instead
+                </Link>
+                <span>.</span>
+              </div>
+            ) : serverError ? (
+              <div className="alert alert-danger py-2" role="alert">{serverError}</div>
+            ) : null}
             <button className="btn login-button w-100" type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Creating account…" : "Create Account"}
             </button>
