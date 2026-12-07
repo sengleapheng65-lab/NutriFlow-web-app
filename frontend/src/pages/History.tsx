@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import MacroIcon from "../components/MacroIcon";
 import type { Meal } from "../types/Meal";
+import { formatNutritionTotal } from "../utils/nutritionFormat";
 import { deleteMealPlanEntry, getMealPlan, updateMealPlanEntry, type MealPlanEntry } from "../services/mealPlanApi";
 import {
   deleteMeal as deleteMealFromApi,
@@ -368,7 +369,7 @@ function History() {
 
           <div>
             <span>Total calories</span>
-            <strong>{Math.round(animatedTotalCalories).toLocaleString()} kcal</strong>
+            <strong>{formatNutritionTotal(animatedTotalCalories)} kcal</strong>
           </div>
         </article>
 
@@ -380,7 +381,7 @@ function History() {
 
           <div>
             <span>Total protein</span>
-            <strong>{Math.round(animatedTotalProtein)}g</strong>
+            <strong>{formatNutritionTotal(animatedTotalProtein)}g</strong>
           </div>
         </article>
 
@@ -392,7 +393,7 @@ function History() {
 
           <div>
             <span>Total carbohydrates</span>
-            <strong>{Math.round(animatedTotalCarbs)}g</strong>
+            <strong>{formatNutritionTotal(animatedTotalCarbs)}g</strong>
           </div>
         </article>
 
@@ -404,7 +405,7 @@ function History() {
 
           <div>
             <span>Total fat</span>
-            <strong>{Math.round(animatedTotalFat)}g</strong>
+            <strong>{formatNutritionTotal(animatedTotalFat)}g</strong>
           </div>
         </article>
       </section>

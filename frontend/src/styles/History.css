@@ -372,6 +372,8 @@
   position: relative;
   width: 48px;
   height: 48px;
+  overflow: hidden;
+  align-self: center;
   flex-shrink: 0;
   display: grid;
   place-items: center;
