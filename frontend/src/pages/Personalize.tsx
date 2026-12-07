@@ -33,17 +33,17 @@ const defaultForm: PersonalizeForm = {
 };
 
 const dietaryRestrictionOptions = [
-  { value: "vegan", label: "Vegan" },
-  { value: "vegetarian", label: "Vegetarian" },
-  { value: "gluten", label: "Gluten" },
-  { value: "milk", label: "Milk" },
-  { value: "eggs", label: "Eggs" },
-  { value: "peanuts", label: "Peanuts" },
-  { value: "nuts", label: "Tree nuts" },
-  { value: "soybeans", label: "Soy" },
-  { value: "fish", label: "Fish" },
-  { value: "crustaceans", label: "Crustaceans" },
-  { value: "sesame-seeds", label: "Sesame" },
+  { value: "vegan", label: "Vegan", icon: "bi-leaf" },
+  { value: "vegetarian", label: "Vegetarian", icon: "bi-flower1" },
+  { value: "gluten", label: "Gluten", icon: "bi-dash-circle" },
+  { value: "milk", label: "Milk", icon: "bi-cup-hot" },
+  { value: "eggs", label: "Eggs", icon: "bi-egg" },
+  { value: "peanuts", label: "Peanuts", icon: "bi-exclamation-triangle" },
+  { value: "nuts", label: "Tree nuts", icon: "bi-tree" },
+  { value: "soybeans", label: "Soy", icon: "bi-flower2" },
+  { value: "fish", label: "Fish", icon: "bi-water" },
+  { value: "crustaceans", label: "Crustaceans", icon: "bi-shield-exclamation" },
+  { value: "sesame-seeds", label: "Sesame", icon: "bi-circle" },
 ];
 
 function getRecommendedGoals(form: PersonalizeForm) {
@@ -198,7 +198,7 @@ function Personalize() {
 
           <div className="personalize-section-heading personalize-restrictions-heading">
             <div>
-              <h2>Diet & allergy warnings</h2>
+              <h2><i className="bi bi-shield-check" aria-hidden="true" /> Diet & allergy warnings</h2>
               <p>Select anything you avoid. You can change this later in your Profile.</p>
             </div>
           </div>
@@ -211,6 +211,7 @@ function Personalize() {
                   checked={dietaryRestrictions.includes(option.value)}
                   onChange={() => toggleDietaryRestriction(option.value)}
                 />
+                <i className={`bi ${option.icon}`} aria-hidden="true" />
                 <span>{option.label}</span>
                 <i className="bi bi-check-circle-fill" aria-hidden="true" />
               </label>

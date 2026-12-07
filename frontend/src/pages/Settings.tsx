@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { deleteMeal as deleteMealFromApi, getMeals } from "../services/mealApi";
 import { changePassword } from "../services/authApi";
 import { getUserStorageKey } from "../services/userStorage";
+import { clearAllMealPlanEntries } from "../services/mealPlanApi";
 
 import "../styles/Settings.css";
 
@@ -78,6 +79,9 @@ function Settings() {
       setIsClearing(true);
       setMessage("");
       setError("");
+
+      // Meal Planner entries are stored separately from saved meal history.
+      await clearAllMealPlanEntries();
 
       // Load every meal from the backend
       const meals = await getMeals();

@@ -223,6 +223,10 @@ function History() {
 
   // Delete a meal from Spring Boot
   async function handleDeleteMeal(meal: HistoryMeal) {
+    if (!window.confirm(`Delete ${meal.name} from your history? This cannot be undone.`)) {
+      return;
+    }
+
     try {
       setError("");
 

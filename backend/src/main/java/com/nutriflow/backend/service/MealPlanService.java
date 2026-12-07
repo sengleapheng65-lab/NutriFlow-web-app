@@ -139,6 +139,11 @@ public class MealPlanService {
         return entries.deleteAllByUserIdAndPlanDate(user.getId(), window.require(date));
     }
 
+    @Transactional
+    public long clearAll(User user) {
+        return entries.deleteAllByUserId(user.getId());
+    }
+
     @Transactional(readOnly = true)
     public List<PrepItem> prepList(User user, PlanWindow range) {
         Map<String, PrepAccumulator> groups = new LinkedHashMap<>();

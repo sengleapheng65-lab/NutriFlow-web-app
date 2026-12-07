@@ -314,6 +314,11 @@ function Dashboard() {
 
   // Delete a selected meal
   async function handleDeleteMeal(mealId: number) {
+    const meal = meals.find((currentMeal) => currentMeal.id === mealId);
+    if (!window.confirm(`Delete ${meal?.name || "this meal"} from your history? This cannot be undone.`)) {
+      return;
+    }
+
     try {
       setError("");
 

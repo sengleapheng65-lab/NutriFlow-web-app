@@ -104,6 +104,17 @@
   line-height: 1.4;
 }
 
+.personalize-restrictions-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.personalize-restrictions-heading h2 > i {
+  color: var(--green);
+  font-size: 1.05rem;
+}
+
 .personalize-restrictions-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -143,12 +154,21 @@
   flex: 1;
 }
 
+.personalize-restriction > i:first-of-type {
+  color: var(--green);
+  font-size: 0.95rem;
+}
+
 .personalize-restriction i {
   color: var(--green);
   opacity: 0;
 }
 
 .personalize-restriction.selected i {
+  opacity: 1;
+}
+
+.personalize-restriction > i:first-of-type {
   opacity: 1;
 }
 

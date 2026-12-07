@@ -107,6 +107,12 @@ public class MealPlanController {
         mealPlans.clearDay(user, mealPlans.window(timeZone), date);
     }
 
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearAll(Authentication authentication) {
+        mealPlans.clearAll(findUser(authentication));
+    }
+
     @GetMapping("/prep-list")
     public PrepListResponse prepList(@RequestParam(required = false) String from,
                                      @RequestParam(required = false) String to,

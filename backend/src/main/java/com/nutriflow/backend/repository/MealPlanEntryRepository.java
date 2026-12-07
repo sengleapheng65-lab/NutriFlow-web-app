@@ -13,4 +13,5 @@ public interface MealPlanEntryRepository extends JpaRepository<MealPlanEntry, Lo
     Optional<MealPlanEntry> findByIdAndUserId(Long id, Long userId);
     long countByUserIdAndPlanDate(Long userId, LocalDate planDate);
     long deleteAllByUserIdAndPlanDate(Long userId, LocalDate planDate);
+    long deleteAllByUserId(Long userId);
 }

@@ -130,6 +130,10 @@ export function clearMealPlanDay(date: string) {
   return request<void>(`/days/${date}`, { method: "DELETE" });
 }
 
+export function clearAllMealPlanEntries() {
+  return request<void>("", { method: "DELETE" });
+}
+
 export function repeatMealPlanEntry(id: number, dates: string[]) {
   return request<MealPlanEntry[]>(`/entries/${id}/repeat`, {
     method: "POST",
