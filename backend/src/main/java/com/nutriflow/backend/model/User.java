@@ -29,6 +29,8 @@ public class User {
     @Column(nullable = false)
     private String email;
     private String password;
+    // Null keeps existing rows safe during the schema migration.
+    private Boolean localPasswordSet;
     private String bio;
     private String age;
     private String gender;
@@ -51,6 +53,14 @@ public class User {
         this.fullName = fullName;
         this.email = email;
         this.password = password;
+        this.localPasswordSet = true;
+    }
+
+    public User(String fullName, String email, String password, boolean localPasswordSet) {
+        this.fullName = fullName;
+        this.email = email;
+        this.password = password;
+        this.localPasswordSet = localPasswordSet;
     }
 
     public Long getId() { return id; }
@@ -58,6 +68,8 @@ public class User {
     public String getEmail() { return email; }
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+    public boolean hasLocalPassword() { return localPasswordSet == null || localPasswordSet; }
+    public void setLocalPasswordSet(boolean localPasswordSet) { this.localPasswordSet = localPasswordSet; }
     public String getBio() { return bio; }
     public String getAge() { return age; }
     public String getGender() { return gender; }

@@ -65,7 +65,7 @@ function AppContent() {
           <Route path="/goals" element={<Goals />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/history" element={<History />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings" element={<Settings hasPassword={Boolean(user?.hasPassword)} />} />
           <Route path="/admin" element={<AdminRoute isAdmin={Boolean(user?.isAdmin)} />} />
           </Route>
         </Route>

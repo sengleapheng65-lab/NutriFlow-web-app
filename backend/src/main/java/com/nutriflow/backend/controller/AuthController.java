@@ -108,7 +108,7 @@ public class AuthController {
             String email = normalizeEmail(token.path("email").asText());
             User user = users.findByEmailIgnoreCase(email).orElseGet(() ->
                 users.save(new User(token.path("name").asText("Google user"), email,
-                    passwordEncoder.encode(java.util.UUID.randomUUID().toString()))));
+                    passwordEncoder.encode(java.util.UUID.randomUUID().toString()), false)));
             Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
                 email, null, authoritiesFor(email));
             establishSession(authentication, httpRequest, httpResponse);
@@ -169,7 +169,7 @@ public class AuthController {
         }
         return users.findByEmailIgnoreCase(email).orElseGet(() ->
             users.save(new User(token.path("name").asText("Google user"), email,
-                passwordEncoder.encode(java.util.UUID.randomUUID().toString()))));
+                passwordEncoder.encode(java.util.UUID.randomUUID().toString()), false)));
     }
 
     private String encode(String value) {
@@ -212,6 +212,21 @@ public class AuthController {
         return Map.of("message", "Your password has been changed.");
     }
 
+    @PostMapping("/set-password")
+    public Map<String, String> setPassword(@RequestBody SetPasswordRequest request, Authentication authentication) {
+        if (request.password() == null || request.password().length() < 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your password must be at least 8 characters.");
+        }
+        User user = users.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
+        if (user.hasLocalPassword()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This account already has a password. Use Change Password instead.");
+        }
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setLocalPasswordSet(true);
+        users.save(user);
+        return Map.of("message", "Your NutriFlow password has been created.");
+    }
+
     @PostMapping("/forgot-password")
     public Map<String, String> forgotPassword(@RequestBody ForgotPasswordRequest request) {
         users.findByEmailIgnoreCase(normalizeEmail(request.email())).ifPresent(passwordResetService::sendResetEmail);
@@ -227,6 +242,7 @@ public class AuthController {
             var resetToken = passwordResetService.findValidToken(request.token());
             User user = resetToken.getUser();
             user.setPassword(passwordEncoder.encode(request.password()));
+            user.setLocalPasswordSet(true);
             users.save(user);
             passwordResetService.markUsed(resetToken);
             return Map.of("message", "Your password has been reset.");
@@ -238,6 +254,7 @@ public class AuthController {
     private Map<String, Object> userResponse(User user) {
         return Map.of("id", user.getId(), "fullName", user.getFullName(), "email", user.getEmail(),
             "isAdmin", adminAccess.isAdmin(user.getEmail()),
+            "hasPassword", user.hasLocalPassword(),
             "needsPersonalization", needsPersonalization(user));
     }
 
@@ -265,6 +282,7 @@ public class AuthController {
     public record ForgotPasswordRequest(String email) {}
     public record ResetPasswordRequest(String token, String password) {}
     public record ChangePasswordRequest(String currentPassword, String newPassword) {}
+    public record SetPasswordRequest(String password) {}
 
     private static class ExistingGoogleAccountException extends RuntimeException {
         private static final long serialVersionUID = 1L;

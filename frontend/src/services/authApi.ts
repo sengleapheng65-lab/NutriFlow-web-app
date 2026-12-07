@@ -6,6 +6,7 @@ export type AuthUser = {
   fullName: string;
   email: string;
   isAdmin: boolean;
+  hasPassword: boolean;
   needsPersonalization: boolean;
 };
 
@@ -104,6 +105,16 @@ export async function changePassword(currentPassword: string, newPassword: strin
     body: JSON.stringify({ currentPassword, newPassword }),
   });
   if (!response.ok) throw new Error(await readError(response, `Could not change your password (status ${response.status}).`));
+}
+
+export async function setPassword(password: string): Promise<void> {
+  const response = await fetch(`${API_URL}/auth/set-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ password }),
+  });
+  if (!response.ok) throw new Error(await readError(response, `Could not create your password (status ${response.status}).`));
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
