@@ -237,7 +237,17 @@ public class AuthController {
 
     private Map<String, Object> userResponse(User user) {
         return Map.of("id", user.getId(), "fullName", user.getFullName(), "email", user.getEmail(),
-            "isAdmin", adminAccess.isAdmin(user.getEmail()));
+            "isAdmin", adminAccess.isAdmin(user.getEmail()),
+            "needsPersonalization", needsPersonalization(user));
+    }
+
+    private boolean needsPersonalization(User user) {
+        return isBlank(user.getAge()) || isBlank(user.getHeight()) || isBlank(user.getWeight())
+            || isBlank(user.getActivityLevel());
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private java.util.List<org.springframework.security.core.GrantedAuthority> authoritiesFor(String email) {

@@ -6,6 +6,7 @@ export type AuthUser = {
   fullName: string;
   email: string;
   isAdmin: boolean;
+  needsPersonalization: boolean;
 };
 
 const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");

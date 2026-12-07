@@ -97,6 +97,14 @@ function getLocalDateKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+function getTimeGreeting(date: Date) {
+  const hour = date.getHours();
+
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 function displayRounded(value: number) {
   return Math.round(value);
 }
@@ -154,6 +162,15 @@ function Dashboard() {
   // Load the nutrition goals from Settings
   const [goals] = useState<NutritionGoals>(() => loadNutritionGoals());
   const [mobileProfile] = useState<MobileProfile>(() => loadMobileProfile());
+  const [timeGreeting, setTimeGreeting] = useState(() => getTimeGreeting(new Date()));
+
+  useEffect(() => {
+    const greetingTimer = window.setInterval(() => {
+      setTimeGreeting(getTimeGreeting(new Date()));
+    }, 60_000);
+
+    return () => window.clearInterval(greetingTimer);
+  }, []);
 
   // Load meals when the Dashboard opens
   useEffect(() => {
@@ -421,7 +438,7 @@ function Dashboard() {
         <header className="mobile-dashboard-greeting">
           <div>
             <p className="mobile-dashboard-greeting-label">DAILY NUTRITION</p>
-            <h1>Good morning, {mobileProfile.firstName}</h1>
+            <h1>{timeGreeting}, {mobileProfile.firstName}</h1>
           </div>
 
           <div className="mobile-notification-button">

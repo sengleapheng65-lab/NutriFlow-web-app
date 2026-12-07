@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { loginWithGoogleCode } from "../services/authApi";
+import { loginWithGoogleCode, type AuthUser } from "../services/authApi";
 
 declare global {
   interface Window {
@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-type Props = { onSuccess: () => void; onError: (message: string) => void; registerIntent?: boolean };
+type Props = { onSuccess: (user: AuthUser) => void; onError: (message: string) => void; registerIntent?: boolean };
 
 let scriptPromise: Promise<void> | null = null;
 

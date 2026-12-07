@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { login } from "../services/authApi";
+import { login, type AuthUser } from "../services/authApi";
 import "../styles/Auth.css";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 
@@ -13,15 +13,19 @@ function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const location = useLocation();
 
+  function routeAfterLogin(user: AuthUser) {
+    const destination = user.needsPersonalization
+      ? "/personalize"
+      : (location.state as { from?: string } | null)?.from || "/dashboard";
+    window.location.assign(destination);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setIsSubmitting(true);
     void login(email, password)
-      .then(() => {
-        // Reload App so its initial /auth/me check picks up the new session.
-        window.location.assign((location.state as { from?: string } | null)?.from || "/dashboard");
-      })
+      .then(routeAfterLogin)
       .catch((requestError: Error) => setError(requestError.message))
       .finally(() => setIsSubmitting(false));
   }
@@ -106,7 +110,7 @@ function Login() {
             </div>
 
             <div className="social-buttons">
-              <GoogleSignInButton onSuccess={() => window.location.assign("/dashboard")} onError={setError} />
+              <GoogleSignInButton onSuccess={routeAfterLogin} onError={setError} />
 
               <button
                 className="social-button facebook-button"
