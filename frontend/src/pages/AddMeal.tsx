@@ -38,7 +38,7 @@ type CaptureMode = "meal" | "label" | "barcode";
 
 function formatNutritionValue(value: number) {
   const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue.toFixed(2) : "0.00";
+  return Number.isFinite(numericValue) ? numericValue.toFixed(1) : "0.0";
 }
 
 function createConciseMealName(itemNames: string[]) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import MacroIcon from "../components/MacroIcon";
 import type { Meal } from "../types/Meal";
-import { formatNutritionTotal } from "../utils/nutritionFormat";
+import { formatCalories, formatNutritionTotal } from "../utils/nutritionFormat";
 import { deleteMealPlanEntry, getMealPlan, updateMealPlanEntry, type MealPlanEntry } from "../services/mealPlanApi";
 import {
   deleteMeal as deleteMealFromApi,
@@ -369,7 +369,7 @@ function History() {
 
           <div>
             <span>Total calories</span>
-            <strong>{formatNutritionTotal(animatedTotalCalories)} kcal</strong>
+            <strong>{formatCalories(animatedTotalCalories)} kcal</strong>
           </div>
         </article>
 
@@ -457,6 +457,7 @@ function History() {
                 type="date"
                 value={selectedDate}
                 onChange={(event) => setSelectedDate(event.target.value)}
+                onInput={(event) => setSelectedDate(event.currentTarget.value)}
                 aria-label="Filter meals by month, day, and year"
               />
               {selectedDate && (
@@ -561,7 +562,9 @@ function History() {
                           aria-label={`${field} ${label}`}
                         />
                       ) : (
-                        <strong>{field === "carbs" ? meal.carbs ?? 0 : meal[field]}</strong>
+                        <strong>{field === "calories"
+                          ? formatCalories(meal.calories)
+                          : formatNutritionTotal(field === "carbs" ? meal.carbs ?? 0 : meal[field])}</strong>
                       )}
                       {editingMealId !== meal.id && label}
                     </span>

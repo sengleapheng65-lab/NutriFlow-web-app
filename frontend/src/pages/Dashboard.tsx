@@ -13,7 +13,7 @@ import MacroIcon from "../components/MacroIcon";
 import MealBowlIcon from "../components/MealBowlIcon";
 import NotificationMenu from "../components/NotificationMenu";
 import type { Meal } from "../types/Meal";
-import { formatNutritionTotal } from "../utils/nutritionFormat";
+import { formatCalories, formatNutritionTotal } from "../utils/nutritionFormat";
 import {
   deleteMeal as deleteMealFromApi,
   getMeals,
@@ -493,18 +493,18 @@ function Dashboard() {
                 <i className="bi bi-fire" aria-hidden="true" />
                 <span>
                   {totalCalories > goals.calories
-                    ? `${formatNutritionTotal(Math.max(animatedCalories - goals.calories, 0))} calories over your goal`
-                    : `${formatNutritionTotal(animatedRemainingCalories)} calories remaining`}
+                    ? `${formatCalories(Math.max(animatedCalories - goals.calories, 0))} calories over your goal`
+                    : `${formatCalories(animatedRemainingCalories)} calories remaining`}
                 </span>
               </div>
               <div>
                 <MealBowlIcon />
-                <span>{formatNutritionTotal(animatedCalories)} calories eaten</span>
+                <span>{formatCalories(animatedCalories)} calories eaten</span>
               </div>
             </div>
 
             <div className="mobile-goal-total">
-              <strong>{formatNutritionTotal(animatedCalories)}</strong>
+              <strong>{formatCalories(animatedCalories)}</strong>
               <span>kcal</span>
             </div>
 
@@ -609,15 +609,15 @@ function Dashboard() {
             </h2>
 
             <div className="calorie-total">
-              <strong>{formatNutritionTotal(animatedCalories)}</strong>
+              <strong>{formatCalories(animatedCalories)}</strong>
 
               <span>of {goals.calories.toLocaleString()} kcal</span>
             </div>
 
             <p className="remaining-calories">
               {totalCalories > goals.calories
-                ? `${formatNutritionTotal(Math.max(animatedCalories - goals.calories, 0))} calories over your goal`
-                : `${formatNutritionTotal(animatedRemainingCalories)} calories remaining today`}
+                ? `${formatCalories(Math.max(animatedCalories - goals.calories, 0))} calories over your goal`
+                : `${formatCalories(animatedRemainingCalories)} calories remaining today`}
             </p>
           </div>
 
@@ -646,7 +646,7 @@ function Dashboard() {
               <span>Calories remaining</span>
 
               <strong>
-                {formatNutritionTotal(animatedRemainingCalories)} kcal
+                {formatCalories(animatedRemainingCalories)} kcal
               </strong>
             </div>
           </article>
@@ -661,7 +661,7 @@ function Dashboard() {
               <span>Calories eaten</span>
 
               <strong>
-                {formatNutritionTotal(animatedCalories)} / {goals.calories.toLocaleString()} kcal
+                {formatCalories(animatedCalories)} / {goals.calories.toLocaleString()} kcal
               </strong>
 
               <div className="stat-progress calories-progress">
@@ -805,7 +805,7 @@ function Dashboard() {
                           aria-label={`${field} ${label}`}
                         />
                       ) : (
-                        <strong>{displayRounded(meal[field] ?? 0)}{field !== "calories" ? "g" : ""}</strong>
+                        <strong>{field === "calories" ? formatCalories(meal[field] ?? 0) : formatNutritionTotal(meal[field] ?? 0)}{field !== "calories" ? "g" : ""}</strong>
                       )}
                       <span>{label}</span>
                     </div>
