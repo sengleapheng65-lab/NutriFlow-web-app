@@ -32,6 +32,20 @@ const defaultForm: PersonalizeForm = {
   fat: 65,
 };
 
+const dietaryRestrictionOptions = [
+  { value: "vegan", label: "Vegan" },
+  { value: "vegetarian", label: "Vegetarian" },
+  { value: "gluten", label: "Gluten" },
+  { value: "milk", label: "Milk" },
+  { value: "eggs", label: "Eggs" },
+  { value: "peanuts", label: "Peanuts" },
+  { value: "nuts", label: "Tree nuts" },
+  { value: "soybeans", label: "Soy" },
+  { value: "fish", label: "Fish" },
+  { value: "crustaceans", label: "Crustaceans" },
+  { value: "sesame-seeds", label: "Sesame" },
+];
+
 function getRecommendedGoals(form: PersonalizeForm) {
   const age = Number(form.age);
   const height = Number(form.height);
@@ -113,6 +127,12 @@ function Personalize() {
     setGoalsCustomized(false);
   }
 
+  function toggleDietaryRestriction(value: string) {
+    setDietaryRestrictions((current) => current.includes(value)
+      ? current.filter((item) => item !== value)
+      : [...current, value]);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSaving(true);
@@ -174,6 +194,27 @@ function Personalize() {
             <label>Height (cm)<input type="number" min="50" max="250" value={form.height} onChange={(event) => updateField("height", event.target.value)} placeholder="170" /></label>
             <label>Weight (kg)<input type="number" min="20" max="300" value={form.weight} onChange={(event) => updateField("weight", event.target.value)} placeholder="70" /></label>
             <label className="personalize-full-field">Activity level<select value={form.activityLevel} onChange={(event) => updateField("activityLevel", event.target.value)}><option value="sedentary">Sedentary</option><option value="light">Lightly active</option><option value="moderate">Moderately active</option><option value="active">Very active</option><option value="very-active">Extra active</option></select></label>
+          </div>
+
+          <div className="personalize-section-heading personalize-restrictions-heading">
+            <div>
+              <h2>Diet & allergy warnings</h2>
+              <p>Select anything you avoid. You can change this later in your Profile.</p>
+            </div>
+          </div>
+
+          <div className="personalize-restrictions-grid">
+            {dietaryRestrictionOptions.map((option) => (
+              <label className={`personalize-restriction${dietaryRestrictions.includes(option.value) ? " selected" : ""}`} key={option.value}>
+                <input
+                  type="checkbox"
+                  checked={dietaryRestrictions.includes(option.value)}
+                  onChange={() => toggleDietaryRestriction(option.value)}
+                />
+                <span>{option.label}</span>
+                <i className="bi bi-check-circle-fill" aria-hidden="true" />
+              </label>
+            ))}
           </div>
 
           <div className="personalize-section-heading">

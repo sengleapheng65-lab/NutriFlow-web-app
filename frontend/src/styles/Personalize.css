@@ -88,6 +88,70 @@
   font-size: 1.1rem;
 }
 
+.personalize-restrictions-heading {
+  align-items: flex-start;
+}
+
+.personalize-restrictions-heading > div {
+  min-width: 0;
+}
+
+.personalize-restrictions-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.personalize-restrictions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.personalize-restriction {
+  min-height: 42px;
+  padding: 0 10px;
+  display: flex !important;
+  grid-template-columns: none !important;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--page-background);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+}
+
+.personalize-restriction:hover,
+.personalize-restriction.selected {
+  border-color: var(--green);
+  background: var(--green-light);
+  color: var(--green-dark);
+}
+
+.personalize-restriction input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.personalize-restriction span {
+  flex: 1;
+}
+
+.personalize-restriction i {
+  color: var(--green);
+  opacity: 0;
+}
+
+.personalize-restriction.selected i {
+  opacity: 1;
+}
+
 .personalize-section-heading span {
   color: var(--muted);
   font-size: 0.75rem;
@@ -214,6 +278,7 @@
   .personalize-goal-grid { grid-template-columns: 1fr; }
   .personalize-full-field { grid-column: auto; }
   .personalize-benefits { grid-template-columns: 1fr; }
+  .personalize-restrictions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .personalize-actions { align-items: stretch; flex-direction: column-reverse; }
   .personalize-submit, .personalize-skip { width: 100%; justify-content: center; }
 }
