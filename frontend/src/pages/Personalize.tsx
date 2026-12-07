@@ -46,6 +46,22 @@ const dietaryRestrictionOptions = [
   { value: "sesame-seeds", label: "Sesame", icon: "bi-circle" },
 ];
 
+function RestrictionIcon({ icon }: { icon: string }) {
+  if (icon === "fish") {
+    return <svg className="personalize-fish-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2.2-4 5.4-6 9-6 3.2 0 5.8 2 7.2 6-1.4 4-4 6-7.2 6-3.6 0-6.8-2-9-6Z" /><path d="m19 12 3-3v6l-3-3Z" /><circle cx="9.5" cy="10.2" r=".9" /></svg>;
+  }
+  if (icon === "crustaceans") {
+    return <svg className="personalize-crab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5C5.5 8 3.5 9 2.5 11c1.8-.2 3 .5 3.8 1.7M16 9.5c2.5-1.5 4.5-.5 5.5 1.5-1.8-.2-3 .5-3.8 1.7" /><path d="M7 12.5c0-2.2 2.2-4 5-4s5 1.8 5 4v2.2c0 2-2.2 3.3-5 3.3s-5-1.3-5-3.3v-2.2Z" /><path d="M9 18v2M15 18v2M5.5 14.5 3 16M18.5 14.5 21 16M9.5 11.5h.01M14.5 11.5h.01" /></svg>;
+  }
+  if (icon === "nuts") {
+    return <svg className="personalize-nut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11c0-3.4 2.2-6 5-6s5 2.6 5 6c0 4.2-2.2 7-5 7s-5-2.8-5-7Z" /><path d="M8.5 8.5c1.4-1.2 3.5-1.7 5.5-.8M9 19h6M12 5V3M9.5 3h5" /></svg>;
+  }
+  if (icon === "peanuts") {
+    return <svg className="personalize-peanut-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5C6.2 5.8 4.5 7.3 5 9.5c-2.1.8-2.5 3.4-.6 4.7-.8 2.2.9 4.4 3.2 4.1 1 1.9 3.8 2 4.8.1 2.1.8 4.1-.9 3.6-3 2-1 2.1-3.8.2-4.8.7-2.1-1-4.2-3.1-3.8-1-1.8-3.8-1.9-4.6-.3Z" /><path d="M8 9.5c1.5 1 1.5 2.2 0 3.2s-1.5 2.2 0 3.2M13.5 8.5c1.5 1 1.5 2.2 0 3.2s-1.5 2.2 0 3.2" /></svg>;
+  }
+  return <i className={`bi ${icon}`} aria-hidden="true" />;
+}
+
 function getRecommendedGoals(form: PersonalizeForm) {
   const age = Number(form.age);
   const height = Number(form.height);
@@ -228,9 +244,9 @@ function Personalize() {
                   checked={dietaryRestrictions.includes(option.value)}
                   onChange={() => toggleDietaryRestriction(option.value)}
                 />
-                <i className={`bi ${option.icon}`} aria-hidden="true" />
+                <RestrictionIcon icon={option.icon} />
                 <span>{option.label}</span>
-                <i className="bi bi-check-circle-fill" aria-hidden="true" />
+                <i className="bi bi-check-circle-fill personalize-restriction-check" aria-hidden="true" />
               </label>
             ))}
           </div>

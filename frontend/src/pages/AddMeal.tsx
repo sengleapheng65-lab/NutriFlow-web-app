@@ -66,11 +66,48 @@ function readDietaryRestrictions(): string[] {
   }
 }
 
-function createPhotoWarnings(detectedAllergens: string[] | undefined): string[] {
+const meatTerms = [
+  "beef", "steak", "hamburger", "burger", "牛肉", "chicken", "poultry", "turkey",
+  "duck", "pork", "bacon", "ham", "sausage", "salami", "pepperoni", "lamb",
+  "goat", "venison", "meat", "fish", "salmon", "tuna", "cod", "shrimp", "prawn",
+  "crab", "lobster", "shellfish", "seafood", "anchovy", "sardine", "gelatin",
+];
+
+const animalProductTerms = [
+  ...meatTerms,
+  "egg", "eggs", "omelet", "omelette", "milk", "cheese", "butter", "cream", "yogurt",
+  "yoghurt", "ice cream", "whey", "casein", "honey",
+];
+
+function findDetectedTerm(name: string, terms: string[]) {
+  const normalizedName = name.toLowerCase();
+  return terms.find((term) => normalizedName.includes(term));
+}
+
+function createPhotoWarnings(
+  detectedAllergens: string[] | undefined,
+  detectedItems: Array<{ name: string }> = [],
+): string[] {
   const restrictions = readDietaryRestrictions();
-  return (detectedAllergens || [])
+  const warnings = (detectedAllergens || [])
     .filter((allergen) => restrictions.includes(allergen))
     .map((allergen) => `Contains ${allergen.replace("-", " ")}`);
+
+  const detectedNames = detectedItems.map((item) => item.name).filter(Boolean);
+  if (restrictions.includes("vegetarian")) {
+    const meat = detectedNames
+      .map((name) => findDetectedTerm(name, meatTerms))
+      .find(Boolean);
+    if (meat) warnings.push(`Not vegetarian: ${meat}`);
+  }
+  if (restrictions.includes("vegan")) {
+    const animalProduct = detectedNames
+      .map((name) => findDetectedTerm(name, animalProductTerms))
+      .find(Boolean);
+    if (animalProduct) warnings.push(`Not vegan: ${animalProduct}`);
+  }
+
+  return [...new Set(warnings)];
 }
 
 function readFileAsDataUrl(file: File) {
@@ -306,7 +343,7 @@ function AddMeal() {
       const result = await analyzeMealPhoto(file);
       const firstItem = result.items[0];
       if (!firstItem) throw new Error("No food was detected.");
-      setBarcodeWarnings(createPhotoWarnings(result.detected_allergens));
+      setBarcodeWarnings(createPhotoWarnings(result.detected_allergens, result.items));
 
       setName(createConciseMealName(result.items.map((item) => item.name)));
       setCalories(formatNutritionValue(result.total_calories));

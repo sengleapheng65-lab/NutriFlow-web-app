@@ -159,12 +159,41 @@
   font-size: 0.95rem;
 }
 
+.personalize-fish-icon,
+.personalize-crab-icon,
+.personalize-nut-icon,
+.personalize-peanut-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: var(--green);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.personalize-fish-icon circle {
+  fill: var(--green);
+  stroke: none;
+}
+
 .personalize-restriction i {
   color: var(--green);
   opacity: 0;
 }
 
 .personalize-restriction.selected i {
+  opacity: 1;
+}
+
+.personalize-restriction-check {
+  color: var(--green);
+  opacity: 0;
+  font-size: 0.95rem;
+}
+
+.personalize-restriction.selected .personalize-restriction-check {
   opacity: 1;
 }
 
