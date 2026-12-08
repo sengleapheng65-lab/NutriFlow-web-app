@@ -2,6 +2,7 @@ package com.nutriflow.backend.controller;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -11,9 +12,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.nutriflow.backend.model.Meal;
 import com.nutriflow.backend.repository.MealRepository;
@@ -32,10 +35,22 @@ public class MealController {
         this.userRepository = userRepository;
     }
 
-    // GET /api/meals
+    // GET /api/meals (add ?includePhotos=false to skip the stored photos)
     @GetMapping
-    public List<Meal> getMeals(Authentication authentication) {
-        return mealRepository.findAllByUserEmailIgnoreCase(authentication.getName());
+    public List<Meal> getMeals(
+        @RequestParam(defaultValue = "true") boolean includePhotos,
+        Authentication authentication
+    ) {
+        return includePhotos
+            ? mealRepository.findAllByUserEmailIgnoreCase(authentication.getName())
+            : mealRepository.findSummariesByUserEmail(authentication.getName());
+    }
+
+    // DELETE /api/meals removes every meal the signed-in user owns
+    @DeleteMapping
+    public Map<String, Integer> deleteAllMeals(Authentication authentication) {
+        var user = userRepository.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
+        return Map.of("deleted", mealRepository.deleteAllOwnedBy(user.getId()));
     }
 
     // POST /api/meals
@@ -56,10 +71,7 @@ public class MealController {
     // PUT /api/meals/{id}
     @PutMapping("/{id}")
     public Meal updateMeal(@PathVariable Long id, @RequestBody Meal updates, Authentication authentication) {
-        Meal meal = mealRepository.findById(id).orElseThrow();
-        if (meal.getUser() == null || !meal.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        Meal meal = findOwnedMeal(id, authentication);
 
         // Keep ownership, ID, and timestamp unchanged.
         meal.setName(updates.getName());
@@ -75,10 +87,14 @@ public class MealController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteMeal(@PathVariable Long id, Authentication authentication) {
-        Meal meal = mealRepository.findById(id).orElseThrow();
-        if (meal.getUser() == null || !meal.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        mealRepository.delete(meal);
+        mealRepository.delete(findOwnedMeal(id, authentication));
+    }
+
+    /** Loads a meal the signed-in user owns. Missing and other users' meals both return 404. */
+    private Meal findOwnedMeal(Long id, Authentication authentication) {
+        return mealRepository.findById(id)
+            .filter(meal -> meal.getUser() != null
+                && meal.getUser().getEmail().equalsIgnoreCase(authentication.getName()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meal not found."));
     }
 }

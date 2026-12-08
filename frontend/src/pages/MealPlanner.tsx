@@ -98,7 +98,7 @@ function MealPlanner() {
     // Reload both the plan and saved meals after every mutation so totals stay fresh.
     setError("");
     try {
-      const [nextPlan, meals] = await Promise.all([getMealPlan(), getMeals()]);
+      const [nextPlan, meals] = await Promise.all([getMealPlan(), getMeals({ includePhotos: false })]);
       setPlan(nextPlan);
       setSavedMeals(meals);
     } catch (requestError) {

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { deleteMeal as deleteMealFromApi, getMeals } from "../services/mealApi";
+import { deleteAllMeals } from "../services/mealApi";
 import { changePassword, setPassword } from "../services/authApi";
 import { getUserStorageKey } from "../services/userStorage";
 import { clearAllMealPlanEntries } from "../services/mealPlanApi";
@@ -87,13 +87,8 @@ function Settings({ hasPassword }: { hasPassword: boolean }) {
       // Meal Planner entries are stored separately from saved meal history.
       await clearAllMealPlanEntries();
 
-      // Load every meal from the backend
-      const meals = await getMeals();
-
-      // Delete the meals one at a time
-      for (const meal of meals) {
-        await deleteMealFromApi(meal.id);
-      }
+      // Delete every saved meal in one request
+      await deleteAllMeals();
 
       // Remove meals saved by an older frontend version
       localStorage.removeItem("meals");

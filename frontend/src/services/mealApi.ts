@@ -206,9 +206,11 @@ export async function analyzeNutritionLabel(
   return response.json();
 }
 
-// Get every meal from the backend
-export async function getMeals(): Promise<Meal[]> {
-  const response = await apiFetch(MEAL_API_URL, {
+// Get every meal from the backend. Pass includePhotos: false when the screen
+// only needs names and macros; photos are the bulk of the response.
+export async function getMeals({ includePhotos = true }: { includePhotos?: boolean } = {}): Promise<Meal[]> {
+  const url = includePhotos ? MEAL_API_URL : `${MEAL_API_URL}?includePhotos=false`;
+  const response = await apiFetch(url, {
     credentials: "include",
     cache: "no-store",
   });
@@ -218,6 +220,7 @@ export async function getMeals(): Promise<Meal[]> {
   }
 
   const meals = (await response.json()) as Meal[];
+  if (!includePhotos) return meals;
   const photoOverrides = readMealPhotoOverrides();
   return meals.map((meal) => ({
     ...meal,
@@ -264,6 +267,15 @@ export async function updateMeal(id: number, meal: MealUpdate): Promise<Meal> {
     ...updatedMeal,
     photo: meal.photo ?? updatedMeal.photo,
   };
+}
+
+// Delete every meal the signed-in user owns, in one request
+export async function deleteAllMeals(): Promise<void> {
+  const response = await apiFetch(MEAL_API_URL, { method: "DELETE" });
+  if (!response.ok) {
+    throw new Error("Could not clear your meals.");
+  }
+  localStorage.removeItem(getUserStorageKey(MEAL_PHOTO_OVERRIDES_KEY));
 }
 
 // Delete a meal from the backend
