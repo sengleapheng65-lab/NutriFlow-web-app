@@ -14,10 +14,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nutriflow.backend.model.User;
 import com.nutriflow.backend.repository.UserRepository;
 import com.nutriflow.backend.service.AdminAccessService;
+import com.nutriflow.backend.service.GoogleAuthService;
 import com.nutriflow.backend.service.PasswordResetService;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,7 +26,7 @@ class AuthControllerTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock org.springframework.security.authentication.AuthenticationManager authenticationManager;
     @Mock PasswordResetService passwordResetService;
-    @Mock ObjectMapper objectMapper;
+    @Mock GoogleAuthService googleAuth;
     @Mock AdminAccessService adminAccess;
     @Mock Authentication authentication;
     @Mock org.springframework.security.web.csrf.CsrfTokenRepository csrfTokenRepository;
@@ -34,7 +34,7 @@ class AuthControllerTest {
     @Test
     void changePasswordVerifiesCurrentPasswordAndStoresHash() {
         AuthController controller = new AuthController(users, passwordEncoder, authenticationManager,
-                passwordResetService, objectMapper, adminAccess, csrfTokenRepository);
+                passwordResetService, googleAuth, adminAccess, csrfTokenRepository);
         User user = new User("Test User", "test@example.com", "old-hash");
         when(authentication.getName()).thenReturn("test@example.com");
         when(users.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
@@ -52,7 +52,7 @@ class AuthControllerTest {
     @Test
     void changePasswordRejectsAnIncorrectCurrentPassword() {
         AuthController controller = new AuthController(users, passwordEncoder, authenticationManager,
-                passwordResetService, objectMapper, adminAccess, csrfTokenRepository);
+                passwordResetService, googleAuth, adminAccess, csrfTokenRepository);
         User user = new User("Test User", "test@example.com", "old-hash");
         when(authentication.getName()).thenReturn("test@example.com");
         when(users.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
