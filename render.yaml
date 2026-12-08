@@ -19,6 +19,17 @@ services:
         sync: false
       - key: RATE_LIMIT_WINDOW_SECONDS
         sync: false
+      - key: TRUSTED_PROXY_HOPS
+        sync: false
+      - key: CLIENT_IP_HEADER
+        sync: false
+      - key: VISION_API_URL
+        sync: false
+      - key: VISION_API_SECRET
+        fromService:
+          type: web
+          name: nutriflow-vision-api
+          envVarKey: VISION_API_SECRET
 
   - type: web
     name: nutriflow-vision-api
@@ -29,5 +40,5 @@ services:
     envVars:
       - key: GROQ_API_KEY
         sync: false
-      - key: FRONTEND_ORIGINS
-        sync: false
+      - key: VISION_API_SECRET
+        generateValue: true

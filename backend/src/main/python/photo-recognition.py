@@ -1,15 +1,16 @@
 """FastAPI service that sends meal and nutrition-label images to Groq vision models."""
 
 import base64
+import hmac
 import io
 import json
+import logging
 import os
 from pathlib import Path
 from typing import List
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from groq import Groq
 from PIL import Image
 from pydantic import BaseModel, Field
@@ -21,22 +22,16 @@ api_key = os.getenv("GROQ_API_KEY")
 if not api_key:
     raise RuntimeError("GROQ_API_KEY is not configured")
 
-frontend_origins = [
-    origin.strip()
-    for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
-    if origin.strip()
-]
+# Shared secret that only the Spring Boot backend knows. Browsers never call this
+# service directly, so it needs no CORS and cannot be used to spend the Groq key.
+backend_secret = os.getenv("VISION_API_SECRET")
+if not backend_secret:
+    raise RuntimeError("VISION_API_SECRET is not configured")
 
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+logger = logging.getLogger("nutriflow.vision")
 
 app = FastAPI(title="NutriFlow Food Vision API")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", *frontend_origins],
-    allow_origin_regex=r"https://[a-z0-9-]+\.vercel\.app|http://(10|192\.168|172\.(1[6-9]|2[0-9]|3[0-1]))\.\d+:5173",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 client = Groq(api_key=api_key)
 
 
@@ -73,22 +68,38 @@ class LabelNutritionResponse(BaseModel):
     confidence_explanation: str = Field(description="Brief note about any unclear values")
 
 
+def require_backend(x_vision_api_key: str | None = Header(default=None)) -> None:
+    """Reject any caller that does not present the backend's shared secret."""
+    if not x_vision_api_key or not hmac.compare_digest(x_vision_api_key, backend_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized.")
+
+
+async def read_image(file: UploadFile) -> bytes:
+    """Read an uploaded image, enforcing the type and size limits before decoding it."""
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Uploaded file must be an image.")
+    image_bytes = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image must be 10 MB or smaller.")
+    try:
+        Image.open(io.BytesIO(image_bytes)).verify()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Uploaded file is not a readable image.")
+    return image_bytes
+
+
 @app.get("/health")
 def health_check():
     """Render health probe for the independent vision service."""
     return {"status": "ok"}
 
 
-@app.post("/api/v1/nutrition", response_model=NutritionResponse)
+@app.post("/api/v1/nutrition", dependencies=[Depends(require_backend)], response_model=NutritionResponse)
 async def analyze_food_image(file: UploadFile = File(...)):
     """Validate a meal image and return model-estimated nutrition for its visible foods."""
-    if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Uploaded file must be an image.")
+    image_bytes = await read_image(file)
 
     try:
-        image_bytes = await file.read()
-        image = Image.open(io.BytesIO(image_bytes))
-        image.verify()
 
         data_url = (
             f"data:{file.content_type};base64,"
@@ -131,19 +142,16 @@ async def analyze_food_image(file: UploadFile = File(...)):
     except HTTPException:
         raise
     except Exception as error:
-        raise HTTPException(status_code=500, detail=f"Photo analysis failed: {error}")
+        logger.exception("Photo analysis failed")
+        raise HTTPException(status_code=502, detail="Photo analysis failed. Please try again.") from error
 
 
-@app.post("/api/v1/nutrition-label", response_model=LabelNutritionResponse)
+@app.post("/api/v1/nutrition-label", dependencies=[Depends(require_backend)], response_model=LabelNutritionResponse)
 async def analyze_nutrition_label(file: UploadFile = File(...)):
     """Read a packaged-food Nutrition Facts panel and return values for review."""
-    if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Uploaded file must be an image.")
+    image_bytes = await read_image(file)
 
     try:
-        image_bytes = await file.read()
-        image = Image.open(io.BytesIO(image_bytes))
-        image.verify()
 
         data_url = (
             f"data:{file.content_type};base64,"
@@ -183,7 +191,8 @@ async def analyze_nutrition_label(file: UploadFile = File(...)):
     except HTTPException:
         raise
     except Exception as error:
-        raise HTTPException(status_code=500, detail=f"Nutrition label reading failed: {error}")
+        logger.exception("Nutrition label reading failed")
+        raise HTTPException(status_code=502, detail="Nutrition label reading failed. Please try again.") from error
 
 
 if __name__ == "__main__":

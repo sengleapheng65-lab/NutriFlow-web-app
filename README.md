@@ -22,7 +22,18 @@ The application combines a **React + TypeScript frontend** with a **Java Spring 
 
 4. After the API deploys, copy its `https://…onrender.com` URL. Create `frontend/.env.production` from `frontend/.env.production.example`, replace the URL, then run `npm run build` in `frontend` before updating the files embedded in Google Sites.
 
-The Render Blueprint also deploys a separate `nutriflow-vision-api` service for meal-photo and nutrition-label recognition. Set its `GROQ_API_KEY` and `FRONTEND_ORIGINS` environment variables, then add `VITE_VISION_API_URL` in Vercel using that service's public URL. Both `VITE_API_URL` and `VITE_VISION_API_URL` must be set before the Vercel production build.
+The Render Blueprint also deploys a separate `nutriflow-vision-api` service for meal-photo and nutrition-label recognition. The browser never calls it directly: the frontend sends images to `/api/vision/*` on the Spring Boot API, which checks the user's session and forwards the image with a shared secret.
+
+- On `nutriflow-vision-api`, set `GROQ_API_KEY`. Render generates `VISION_API_SECRET` for it.
+- On `nutriflow-api`, set `VISION_API_URL` to the vision service's URL (for example `https://nutriflow-vision-api.onrender.com`). Render copies `VISION_API_SECRET` from the vision service.
+- Only `VITE_API_URL` needs to be set before the Vercel production build. `VITE_VISION_API_URL` is no longer used and can be deleted from Vercel.
+
+For local photo analysis, put the same random value in `VISION_API_SECRET` for both services: in `backend/src/main/python/.env` next to `GROQ_API_KEY`, and in the environment you start Spring Boot from.
+
+### Security settings
+
+- **CSRF:** every `POST`, `PUT` and `DELETE` needs the `X-CSRF-TOKEN` header. The frontend gets the token from `GET /api/auth/csrf` and sends it automatically (`frontend/src/services/apiClient.ts`).
+- **Rate-limit client IP:** `TRUSTED_PROXY_HOPS` (default `1`) is the number of proxies in front of the API. The client IP is read that many entries from the right of `X-Forwarded-For`, so callers cannot fake it. If your proxy sets a trustworthy client-IP header instead, put its name in `CLIENT_IP_HEADER`.
 
 The frontend uses `/api` through Vite's local proxy during development, so no local setup changes are required.
 
