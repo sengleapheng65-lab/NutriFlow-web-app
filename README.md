@@ -287,9 +287,10 @@ MySQL and Spring Data JPA are included in the backend configuration.
 
 ```http
 GET /api/meals
+GET /api/meals?includePhotos=false
 ```
 
-Returns all currently stored meals.
+Returns the signed-in user's meals. Add `includePhotos=false` to leave out the stored photos when a screen only needs names and macros.
 
 ---
 
@@ -324,7 +325,15 @@ The backend automatically assigns:
 DELETE /api/meals/{id}
 ```
 
-Deletes the meal matching the provided ID.
+Deletes the meal matching the provided ID. Returns 404 if the meal does not exist or belongs to another user.
+
+```http
+DELETE /api/meals
+```
+
+Deletes all of the signed-in user's meals in one request.
+
+All `POST`, `PUT` and `DELETE` requests need the `X-CSRF-TOKEN` header (see Security settings above).
 
 ---
 
@@ -394,7 +403,7 @@ NutriFlow-web-app/
 Make sure the following tools are installed:
 
 - Java JDK 21
-- Node.js
+- Node.js 22.15 or later (older versions can't run the frontend tests)
 - npm
 - Git
 - Docker Desktop
@@ -499,6 +508,29 @@ The frontend normally runs on:
 
 ```text
 http://localhost:5173
+```
+
+---
+
+### Running the tests
+
+GitHub Actions runs all three test suites on every push to `main` and on every pull request (`.github/workflows/ci.yml`). To run them locally:
+
+```bash
+# Backend (Spring Boot)
+cd backend
+./mvnw test
+
+# Frontend (lint, tests, production build)
+cd frontend
+npm run lint
+npm test
+npm run build
+
+# Vision service (FastAPI)
+cd backend/src/main/python
+pip install -r requirements-dev.txt
+python -m pytest
 ```
 
 ---
