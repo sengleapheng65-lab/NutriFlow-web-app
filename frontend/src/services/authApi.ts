@@ -1,3 +1,4 @@
+import { API_URL, apiFetch, clearCsrfToken } from "./apiClient";
 import { setActiveUserEmail } from "./userStorage";
 
 /** Shape returned by the server for the account that owns the active session. */
@@ -10,8 +11,6 @@ export type AuthUser = {
   needsPersonalization: boolean;
 };
 
-const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
-
 async function readError(response: Response, fallback: string) {
   try {
     const body = (await response.json()) as { detail?: string; message?: string };
@@ -22,7 +21,7 @@ async function readError(response: Response, fallback: string) {
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const response = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
+  const response = await apiFetch(`${API_URL}/auth/me`, { credentials: "include" });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error("Could not verify your session.");
   const user = (await response.json()) as AuthUser;
@@ -31,7 +30,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 }
 
 export async function login(email: string, password: string): Promise<AuthUser> {
-  const response = await fetch(`${API_URL}/auth/login`, {
+  const response = await apiFetch(`${API_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -40,11 +39,12 @@ export async function login(email: string, password: string): Promise<AuthUser> 
   if (!response.ok) throw new Error(await readError(response, "Invalid email or password."));
   const user = (await response.json()) as AuthUser;
   setActiveUserEmail(user.email);
+  clearCsrfToken();
   return user;
 }
 
 export async function loginWithGoogle(credential: string): Promise<AuthUser> {
-  const response = await fetch(`${API_URL}/auth/google`, {
+  const response = await apiFetch(`${API_URL}/auth/google`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -56,11 +56,12 @@ export async function loginWithGoogle(credential: string): Promise<AuthUser> {
   }
   const user = (await response.json()) as AuthUser;
   setActiveUserEmail(user.email);
+  clearCsrfToken();
   return user;
 }
 
 export async function loginWithGoogleCode(code: string, registerIntent = false): Promise<AuthUser> {
-  const response = await fetch(`${API_URL}/auth/google/code`, {
+  const response = await apiFetch(`${API_URL}/auth/google/code`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
     credentials: "include",
@@ -75,11 +76,12 @@ export async function loginWithGoogleCode(code: string, registerIntent = false):
   }
   const user = (await response.json()) as AuthUser;
   setActiveUserEmail(user.email);
+  clearCsrfToken();
   return user;
 }
 
 export async function register(fullName: string, email: string, password: string): Promise<AuthUser> {
-  const response = await fetch(`${API_URL}/auth/register`, {
+  const response = await apiFetch(`${API_URL}/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -93,12 +95,13 @@ export async function register(fullName: string, email: string, password: string
 }
 
 export async function logout(): Promise<void> {
-  await fetch(`${API_URL}/auth/logout`, { method: "POST", credentials: "include" });
+  await apiFetch(`${API_URL}/auth/logout`, { method: "POST" });
+  clearCsrfToken();
   localStorage.removeItem("activeUserEmail");
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  const response = await fetch(`${API_URL}/auth/change-password`, {
+  const response = await apiFetch(`${API_URL}/auth/change-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -108,7 +111,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 export async function setPassword(password: string): Promise<void> {
-  const response = await fetch(`${API_URL}/auth/set-password`, {
+  const response = await apiFetch(`${API_URL}/auth/set-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -118,7 +121,7 @@ export async function setPassword(password: string): Promise<void> {
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  const response = await fetch(`${API_URL}/auth/forgot-password`, {
+  const response = await apiFetch(`${API_URL}/auth/forgot-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email }),
@@ -130,7 +133,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 }
 
 export async function resetPassword(token: string, password: string): Promise<void> {
-  const response = await fetch(`${API_URL}/auth/reset-password`, {
+  const response = await apiFetch(`${API_URL}/auth/reset-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, password }),

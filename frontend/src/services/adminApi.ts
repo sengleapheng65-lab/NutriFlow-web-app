@@ -1,3 +1,5 @@
+import { API_URL, apiFetch } from "./apiClient";
+
 /** Typed client for backend endpoints that are protected by the ADMIN role. */
 export type AdminUser = {
   id: number;
@@ -26,10 +28,9 @@ export type AdminUserDetails = Omit<AdminUser, "mealCount"> & {
   meals: AdminMeal[];
 };
 
-const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 
 async function adminRequest<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, { credentials: "include" });
+  const response = await apiFetch(`${API_URL}${path}`, { credentials: "include" });
   if (!response.ok) {
     if (response.status === 401) throw new Error("Please sign in to continue.");
     if (response.status === 403) throw new Error("You do not have admin access.");
@@ -48,7 +49,7 @@ export function getAdminUser(id: number) {
 }
 
 export async function deleteAdminUser(id: number): Promise<void> {
-  const response = await fetch(`${API_URL}/admin/users/${id}`, {
+  const response = await apiFetch(`${API_URL}/admin/users/${id}`, {
     method: "DELETE",
     credentials: "include",
   });
