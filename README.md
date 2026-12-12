@@ -176,6 +176,14 @@ NutriFlow uses the **Mifflin-St Jeor equation** for this estimate.
 
 > Health calculations are provided for educational and informational purposes only and should not replace professional medical advice.
 
+## 📚 Project Documentation
+
+The detailed project documentation is separated into the following documents:
+
+- [Product Backlog](docs/PRODUCT_BACKLOG.md)
+- [Product Specification](docs/PRODUCT_SPECIFICATION.md)
+- [Architecture Design](docs/ARCHITECTURE_DESIGN.md)
+
 ---
 
 ### 🌙 Light & Dark Mode
@@ -266,7 +274,7 @@ The Spring Boot backend handles:
 
 MySQL and Spring Data JPA are included in the backend configuration.
 
-> **Current status:** meal records are temporarily stored in backend memory while persistent MySQL storage is being developed. Restarting the backend currently clears stored meal records.
+> **Current status:** meal records are persisted in MySQL and associated with the authenticated user.
 
 ---
 
@@ -563,27 +571,27 @@ http://localhost:5173
 
 ### Backend & Database
 
-- [ ] Connect meal storage to MySQL
-- [ ] Create persistent JPA meal entities
-- [ ] Add repository and service layers
-- [ ] Associate meals with individual users
-- [ ] Add update/edit meal API support
+- [x] Connect meal storage to MySQL
+- [x] Create persistent JPA meal entities
+- [x] Add repository and service layers
+- [x] Associate meals with individual users
+- [x] Add update/edit meal API support
 
 ### Authentication
 
-- [ ] Connect registration to Spring Boot
-- [ ] Connect login to Spring Boot
-- [ ] Add secure user accounts
-- [ ] Add password hashing
-- [ ] Add protected routes
-- [ ] Add session or token-based authentication
+- [x] Connect registration to Spring Boot
+- [x] Connect login to Spring Boot
+- [x] Add secure user accounts
+- [x] Add password hashing
+- [x] Add protected routes
+- [x] Add session or token-based authentication
 
 ### Nutrition Features
 
 - [ ] Add meal categories
-- [ ] Add barcode scanning
-- [ ] Integrate a nutrition database API
-- [ ] Automatically retrieve food nutrition information
+- [x] Add barcode scanning
+- [x] Integrate a nutrition database API
+- [x] Automatically retrieve food nutrition information
 - [ ] Add advanced nutrition charts
 - [ ] Add weekly nutrition reports
 - [ ] Add monthly nutrition reports
@@ -592,11 +600,11 @@ http://localhost:5173
 
 ### Testing & Deployment
 
-- [ ] Add frontend tests
-- [ ] Add backend tests
-- [ ] Deploy the frontend
-- [ ] Deploy the backend
-- [ ] Deploy the production database
+- [x] Add frontend tests
+- [x] Add backend tests
+- [x] Deploy the frontend
+- [x] Deploy the backend
+- [x] Deploy the production database
 
 ---
 
@@ -606,13 +614,9 @@ NutriFlow is currently a **beta educational and portfolio project**.
 
 The current version has several limitations:
 
-- Login is not yet connected to backend authentication.
-- Registration does not yet create backend user accounts.
-- Social login buttons are currently interface elements only.
-- Meal records are temporarily stored in backend memory.
-- Restarting the backend clears existing meal records.
-- MySQL and JPA are configured, but persistent meal storage is still being developed.
-- Barcode scanning is not yet implemented.
+- Advanced nutrition charts and weekly/monthly reports are not yet implemented.
+- Weight is stored as part of the profile, but historical weight tracking is not yet implemented.
+- Meal categories for saved meals are not yet implemented.
 
 ---
 
@@ -640,6 +644,14 @@ Full-Stack Software Development
 </p>
 
 **GitHub:** [@sengleapheng65-lab](https://github.com/sengleapheng65-lab)
+
+---
+
+## 🤝 Contributors
+
+- **Aakash Krishnan** — [@aak2015](https://github.com/aak2015)
+- **Kwonjae Lee** — [@Icedhotlatte](https://github.com/Icedhotlatte)
+- **Zachery Byrd** — [@ZacheryByrd](https://github.com/ZacheryByrd)
 
 ---
 
