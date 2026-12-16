@@ -17,6 +17,8 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,6 +46,7 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
     private final ObjectMapper objectMapper;
     private final AdminAccessService adminAccess;
+    private final CsrfTokenRepository csrfTokenRepository;
     @Value("${app.google-client-id:}")
     private String googleClientId;
     @Value("${app.google-client-secret:}")
@@ -53,13 +56,21 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AuthController(UserRepository users, PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager,
-        PasswordResetService passwordResetService, ObjectMapper objectMapper, AdminAccessService adminAccess) {
+        PasswordResetService passwordResetService, ObjectMapper objectMapper, AdminAccessService adminAccess,
+        CsrfTokenRepository csrfTokenRepository) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.passwordResetService = passwordResetService;
         this.objectMapper = objectMapper;
         this.adminAccess = adminAccess;
+        this.csrfTokenRepository = csrfTokenRepository;
+    }
+
+    /** Hands the frontend the CSRF token for its session; it is sent back in X-CSRF-TOKEN. */
+    @GetMapping("/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }
 
     @PostMapping("/register")
@@ -177,6 +188,12 @@ public class AuthController {
     }
 
     private void establishSession(Authentication authentication, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        // Give the signed-in user a new session ID so an ID planted before login
+        // (session fixation) is useless, and drop the pre-login CSRF token.
+        if (httpRequest.getSession(false) != null) {
+            httpRequest.changeSessionId();
+        }
+        csrfTokenRepository.saveToken(null, httpRequest, httpResponse);
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);

@@ -1,14 +1,12 @@
 import type { Meal } from "../types/Meal";
+import { API_URL, apiFetch } from "./apiClient";
 import { getUserStorageKey } from "./userStorage";
 
-// Leave this unset locally to use Vite's /api proxy. Set VITE_API_URL to the
-// deployed Render address when creating the production frontend build.
-const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 const MEAL_API_URL = `${API_URL}/meals`;
 const FOOD_API_URL = `${API_URL}/foods`;
-// Use Vite's same-origin proxy locally so this works from a phone without
-// hard-coding localhost or exposing a separate cross-origin request.
-const VISION_API_URL = (import.meta.env.VITE_VISION_API_URL || "/vision-api").replace(/\/$/, "");
+// Image analysis goes through the Spring Boot API, which checks the session and
+// forwards the image to the private vision service.
+const VISION_API_URL = `${API_URL}/vision`;
 const MEAL_PHOTO_OVERRIDES_KEY = "mealPhotoOverrides";
 
 function readMealPhotoOverrides(): Record<string, string> {
@@ -164,7 +162,7 @@ export async function analyzeMealPhoto(file: File): Promise<PhotoNutritionRespon
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${VISION_API_URL}/api/v1/nutrition`, {
+  const response = await apiFetch(`${VISION_API_URL}/nutrition`, {
     method: "POST",
     body: formData,
   });
@@ -189,7 +187,7 @@ export async function analyzeNutritionLabel(
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${VISION_API_URL}/api/v1/nutrition-label`, {
+  const response = await apiFetch(`${VISION_API_URL}/nutrition-label`, {
     method: "POST",
     body: formData,
   });
@@ -210,7 +208,7 @@ export async function analyzeNutritionLabel(
 
 // Get every meal from the backend
 export async function getMeals(): Promise<Meal[]> {
-  const response = await fetch(MEAL_API_URL, {
+  const response = await apiFetch(MEAL_API_URL, {
     credentials: "include",
     cache: "no-store",
   });
@@ -229,7 +227,7 @@ export async function getMeals(): Promise<Meal[]> {
 
 // Send a new meal to the backend
 export async function createMeal(meal: NewMeal): Promise<Meal> {
-  const response = await fetch(MEAL_API_URL, {
+  const response = await apiFetch(MEAL_API_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -247,7 +245,7 @@ export async function createMeal(meal: NewMeal): Promise<Meal> {
 
 // Update the editable details of an existing meal
 export async function updateMeal(id: number, meal: MealUpdate): Promise<Meal> {
-  const response = await fetch(`${MEAL_API_URL}/${id}`, {
+  const response = await apiFetch(`${MEAL_API_URL}/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -270,7 +268,7 @@ export async function updateMeal(id: number, meal: MealUpdate): Promise<Meal> {
 
 // Delete a meal from the backend
 export async function deleteMeal(id: number): Promise<void> {
-  const response = await fetch(`${MEAL_API_URL}/${id}`, {
+  const response = await apiFetch(`${MEAL_API_URL}/${id}`, {
     method: "DELETE",
     credentials: "include",
   });

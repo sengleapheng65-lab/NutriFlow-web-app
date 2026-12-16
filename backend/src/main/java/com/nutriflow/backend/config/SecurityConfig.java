@@ -12,6 +12,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 
 import com.nutriflow.backend.repository.UserRepository;
 import com.nutriflow.backend.service.AdminAccessService;
@@ -52,10 +54,21 @@ public class SecurityConfig {
         return new org.springframework.security.authentication.ProviderManager(provider);
     }
 
+    /**
+     * CSRF tokens live in the server-side session. The frontend reads one from
+     * GET /api/auth/csrf and sends it back in the X-CSRF-TOKEN header on every
+     * state-changing request. A session-backed token (rather than a cookie the page
+     * reads) keeps working when the frontend and API are on different domains.
+     */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    CsrfTokenRepository csrfTokenRepository() {
+        return new HttpSessionCsrfTokenRepository();
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokenRepository) throws Exception {
         http
-            .csrf(csrf -> csrf.disable())
+            .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
             .cors(cors -> {})
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -66,7 +79,7 @@ public class SecurityConfig {
                     "/api/auth/google/code",
                     "/api/auth/forgot-password",
                     "/api/auth/reset-password").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/health", "/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/auth/csrf", "/api/health", "/actuator/health").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .sessionManagement(session -> session

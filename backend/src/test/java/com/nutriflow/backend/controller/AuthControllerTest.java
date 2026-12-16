@@ -29,11 +29,12 @@ class AuthControllerTest {
     @Mock ObjectMapper objectMapper;
     @Mock AdminAccessService adminAccess;
     @Mock Authentication authentication;
+    @Mock org.springframework.security.web.csrf.CsrfTokenRepository csrfTokenRepository;
 
     @Test
     void changePasswordVerifiesCurrentPasswordAndStoresHash() {
         AuthController controller = new AuthController(users, passwordEncoder, authenticationManager,
-                passwordResetService, objectMapper, adminAccess);
+                passwordResetService, objectMapper, adminAccess, csrfTokenRepository);
         User user = new User("Test User", "test@example.com", "old-hash");
         when(authentication.getName()).thenReturn("test@example.com");
         when(users.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
@@ -51,7 +52,7 @@ class AuthControllerTest {
     @Test
     void changePasswordRejectsAnIncorrectCurrentPassword() {
         AuthController controller = new AuthController(users, passwordEncoder, authenticationManager,
-                passwordResetService, objectMapper, adminAccess);
+                passwordResetService, objectMapper, adminAccess, csrfTokenRepository);
         User user = new User("Test User", "test@example.com", "old-hash");
         when(authentication.getName()).thenReturn("test@example.com");
         when(users.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
