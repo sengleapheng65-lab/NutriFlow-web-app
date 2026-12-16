@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { clearCsrfToken } from "./apiClient";
 import { getMeals, updateMeal } from "./mealApi";
+import { apiCalls, stubApiFetch } from "./testFetch";
 
 const meal = {
   id: 7,
@@ -15,6 +17,7 @@ const meal = {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  clearCsrfToken();
   localStorage.clear();
 });
 
@@ -28,10 +31,12 @@ describe("meal API", () => {
 
   it("updates a meal and sends its photo", async () => {
     const updatedMeal = { ...meal, photo: "data:image/png;base64,new" };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(updatedMeal), { status: 200 })));
+    const mock = stubApiFetch(() => new Response(JSON.stringify(updatedMeal), { status: 200 }));
 
     await expect(updateMeal(7, { ...updatedMeal })).resolves.toEqual(updatedMeal);
-    const [, request] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(request.body).toContain('"photo":"data:image/png;base64,new"');
+    const [url, request] = apiCalls(mock)[0];
+    expect(url).toBe("/api/meals/7");
+    expect(request?.body).toContain('"photo":"data:image/png;base64,new"');
+    expect(new Headers(request?.headers).get("X-CSRF-TOKEN")).toBe("test-token");
   });
 });

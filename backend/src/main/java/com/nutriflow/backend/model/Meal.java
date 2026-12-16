@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
@@ -12,6 +14,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 // @Entity makes this class a table in MySQL (table name: meal)
 @Entity
+@Table(indexes = @Index(name = "idx_meal_user_created", columnList = "user_id, created_at"))
 public class Meal {
 
     // MySQL creates the ID automatically (1, 2, 3, ...)
@@ -30,6 +33,12 @@ public class Meal {
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
+
+    // Photo-free summary used by MealRepository.findSummariesByUserEmail
+    public Meal(Long id, String name, int calories, double protein, double carbs, double fat, Instant createdAt) {
+        this(id, name, calories, protein, carbs, fat);
+        this.createdAt = createdAt;
+    }
 
     // Empty constructor required for converting JSON into a Meal
     public Meal() {

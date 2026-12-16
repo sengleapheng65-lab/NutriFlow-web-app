@@ -4,10 +4,6 @@ import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -17,6 +13,8 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,13 +24,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.nutriflow.backend.model.User;
 import com.nutriflow.backend.repository.UserRepository;
 import com.nutriflow.backend.service.PasswordResetService;
 import com.nutriflow.backend.service.AdminAccessService;
+import com.nutriflow.backend.service.GoogleAuthService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -42,24 +39,29 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final PasswordResetService passwordResetService;
-    private final ObjectMapper objectMapper;
+    private final GoogleAuthService googleAuth;
     private final AdminAccessService adminAccess;
-    @Value("${app.google-client-id:}")
-    private String googleClientId;
-    @Value("${app.google-client-secret:}")
-    private String googleClientSecret;
+    private final CsrfTokenRepository csrfTokenRepository;
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AuthController(UserRepository users, PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager,
-        PasswordResetService passwordResetService, ObjectMapper objectMapper, AdminAccessService adminAccess) {
+        PasswordResetService passwordResetService, GoogleAuthService googleAuth, AdminAccessService adminAccess,
+        CsrfTokenRepository csrfTokenRepository) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.passwordResetService = passwordResetService;
-        this.objectMapper = objectMapper;
+        this.googleAuth = googleAuth;
         this.adminAccess = adminAccess;
+        this.csrfTokenRepository = csrfTokenRepository;
+    }
+
+    /** Hands the frontend the CSRF token for its session; it is sent back in X-CSRF-TOKEN. */
+    @GetMapping("/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }
 
     @PostMapping("/register")
@@ -92,27 +94,12 @@ public class AuthController {
     @PostMapping("/google")
     public Map<String, Object> googleLogin(@RequestBody GoogleLoginRequest request,
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        if (googleClientId.isBlank() || request.credential() == null || request.credential().isBlank()) {
+        if (!googleAuth.isConfigured() || request.credential() == null || request.credential().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Google sign-in is not configured.");
         }
         try {
-            HttpRequest tokenRequest = HttpRequest.newBuilder(URI.create(
-                    "https://oauth2.googleapis.com/tokeninfo?id_token=" + java.net.URLEncoder.encode(request.credential(), java.nio.charset.StandardCharsets.UTF_8)))
-                .GET().build();
-            HttpResponse<String> tokenResponse = HttpClient.newHttpClient().send(tokenRequest, HttpResponse.BodyHandlers.ofString());
-            if (tokenResponse.statusCode() != 200) throw new IllegalArgumentException("Invalid Google token");
-            JsonNode token = objectMapper.readTree(tokenResponse.body());
-            if (!googleClientId.equals(token.path("aud").asText()) || !"true".equals(token.path("email_verified").asText())) {
-                throw new IllegalArgumentException("Google token was not issued for this app");
-            }
-            String email = normalizeEmail(token.path("email").asText());
-            User user = users.findByEmailIgnoreCase(email).orElseGet(() ->
-                users.save(new User(token.path("name").asText("Google user"), email,
-                    passwordEncoder.encode(java.util.UUID.randomUUID().toString()), false)));
-            Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
-                email, null, authoritiesFor(email));
-            establishSession(authentication, httpRequest, httpResponse);
-            return userResponse(user);
+            User user = findOrCreateGoogleUser(googleAuth.verifyIdToken(request.credential()), false);
+            return signInGoogleUser(user, httpRequest, httpResponse);
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Google sign-in was interrupted.");
@@ -124,26 +111,15 @@ public class AuthController {
     @PostMapping("/google/code")
     public Map<String, Object> googleCodeLogin(@RequestBody GoogleCodeRequest request,
         HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        if (googleClientId.isBlank() || googleClientSecret.isBlank() || request.code() == null || request.code().isBlank()) {
+        if (!googleAuth.supportsCodeFlow() || request.code() == null || request.code().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Google sign-in is not configured.");
         }
         String origin = httpRequest.getHeader("Origin");
         String redirectOrigin = origin == null || origin.isBlank() ? frontendUrl : origin;
         try {
-            String form = "code=" + encode(request.code()) + "&client_id=" + encode(googleClientId)
-                + "&client_secret=" + encode(googleClientSecret) + "&redirect_uri=" + encode(redirectOrigin)
-                + "&grant_type=authorization_code";
-            HttpRequest tokenRequest = HttpRequest.newBuilder(URI.create("https://oauth2.googleapis.com/token"))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(form)).build();
-            HttpResponse<String> tokenResponse = HttpClient.newHttpClient().send(tokenRequest, HttpResponse.BodyHandlers.ofString());
-            if (tokenResponse.statusCode() != 200) throw new IllegalArgumentException("Google code exchange failed");
-            String idToken = objectMapper.readTree(tokenResponse.body()).path("id_token").asText();
-            User user = googleUserFromToken(idToken, Boolean.TRUE.equals(request.register()));
-            Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
-                user.getEmail(), null, authoritiesFor(user.getEmail()));
-            establishSession(authentication, httpRequest, httpResponse);
-            return userResponse(user);
+            GoogleAuthService.GoogleIdentity identity = googleAuth.verifyCode(request.code(), redirectOrigin);
+            User user = findOrCreateGoogleUser(identity, Boolean.TRUE.equals(request.register()));
+            return signInGoogleUser(user, httpRequest, httpResponse);
         } catch (ExistingGoogleAccountException error) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this Google email already exists. Please sign in instead.");
         } catch (InterruptedException error) {
@@ -154,29 +130,31 @@ public class AuthController {
         }
     }
 
-    private User googleUserFromToken(String idToken, boolean registerIntent) throws java.io.IOException, InterruptedException {
-        HttpRequest tokenRequest = HttpRequest.newBuilder(URI.create(
-                "https://oauth2.googleapis.com/tokeninfo?id_token=" + encode(idToken))).GET().build();
-        HttpResponse<String> tokenResponse = HttpClient.newHttpClient().send(tokenRequest, HttpResponse.BodyHandlers.ofString());
-        if (tokenResponse.statusCode() != 200) throw new IllegalArgumentException("Invalid Google token");
-        JsonNode token = objectMapper.readTree(tokenResponse.body());
-        if (!googleClientId.equals(token.path("aud").asText()) || !"true".equals(token.path("email_verified").asText())) {
-            throw new IllegalArgumentException("Google token was not issued for this app");
-        }
-        String email = normalizeEmail(token.path("email").asText());
+    private User findOrCreateGoogleUser(GoogleAuthService.GoogleIdentity identity, boolean registerIntent) {
+        String email = normalizeEmail(identity.email());
+        if (email.isBlank()) throw new IllegalArgumentException("Google account has no email");
         if (registerIntent && users.existsByEmailIgnoreCase(email)) {
             throw new ExistingGoogleAccountException();
         }
         return users.findByEmailIgnoreCase(email).orElseGet(() ->
-            users.save(new User(token.path("name").asText("Google user"), email,
+            users.save(new User(identity.name(), email,
                 passwordEncoder.encode(java.util.UUID.randomUUID().toString()), false)));
     }
 
-    private String encode(String value) {
-        return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);
+    private Map<String, Object> signInGoogleUser(User user, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
+            user.getEmail(), null, authoritiesFor(user.getEmail()));
+        establishSession(authentication, httpRequest, httpResponse);
+        return userResponse(user);
     }
 
     private void establishSession(Authentication authentication, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        // Give the signed-in user a new session ID so an ID planted before login
+        // (session fixation) is useless, and drop the pre-login CSRF token.
+        if (httpRequest.getSession(false) != null) {
+            httpRequest.changeSessionId();
+        }
+        csrfTokenRepository.saveToken(null, httpRequest, httpResponse);
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);

@@ -1,6 +1,5 @@
 import type { Meal } from "../types/Meal";
-
-const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
+import { API_URL, apiFetch } from "./apiClient";
 
 // Every meal-plan request uses the same API prefix and the browser session cookie.
 
@@ -80,7 +79,7 @@ function timeZoneHeaders() {
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   // Keep response parsing in one place so backend validation messages reach the UI.
-  const response = await fetch(`${API_URL}/meal-plan${path}`, {
+  const response = await apiFetch(`${API_URL}/meal-plan${path}`, {
     ...options,
     credentials: "include",
     headers: { ...timeZoneHeaders(), ...(options.headers || {}) },

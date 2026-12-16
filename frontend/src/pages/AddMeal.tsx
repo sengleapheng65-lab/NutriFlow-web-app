@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -8,11 +7,14 @@ import {
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getUserStorageKey } from "../services/userStorage";
+import { useBarcodeScanner } from "../hooks/useBarcodeScanner";
+import { useCameraCapture } from "../hooks/useCameraCapture";
 import {
-  BrowserMultiFormatOneDReader,
-  type IScannerControls,
-} from "@zxing/browser";
-import { BarcodeFormat, DecodeHintType } from "@zxing/library";
+  createConciseMealName,
+  createPhotoWarnings,
+  formatNutritionValue,
+  readPhotoForStorage,
+} from "../utils/mealPhoto";
 
 import {
   analyzeMealPhoto,
@@ -25,102 +27,7 @@ import MealBowlIcon from "../components/MealBowlIcon";
 
 import "../styles/AddMeal.css";
 
-type ScannerDetector = {
-  detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
-};
-
-type ScannerWindow = Window & {
-  BarcodeDetector?: new (options?: { formats?: string[] }) => ScannerDetector;
-};
-
-const AI_MEAL_NAME_LIMIT = 52;
 type CaptureMode = "meal" | "label" | "barcode";
-
-function formatNutritionValue(value: number) {
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue.toFixed(1) : "0.0";
-}
-
-function createConciseMealName(itemNames: string[]) {
-  const names = itemNames.map((name) => name.trim()).filter(Boolean);
-  const visibleNames = names.slice(0, 2);
-  const remainingCount = names.length - visibleNames.length;
-  const summary = `${visibleNames.join(", ")}${
-    remainingCount > 0 ? ` +${remainingCount} more` : ""
-  }` || "Meal";
-
-  return summary.length > AI_MEAL_NAME_LIMIT
-    ? `${summary.slice(0, AI_MEAL_NAME_LIMIT - 1).trimEnd()}…`
-    : summary;
-}
-
-function readDietaryRestrictions(): string[] {
-  try {
-    const savedProfile = localStorage.getItem(getUserStorageKey("userProfile"));
-    const profile = savedProfile ? JSON.parse(savedProfile) as { dietaryRestrictions?: unknown } : null;
-    return Array.isArray(profile?.dietaryRestrictions)
-      ? profile.dietaryRestrictions.filter((value): value is string => typeof value === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-const meatTerms = [
-  "beef", "steak", "hamburger", "burger", "牛肉", "chicken", "poultry", "turkey",
-  "duck", "pork", "bacon", "ham", "sausage", "salami", "pepperoni", "lamb",
-  "goat", "venison", "meat", "fish", "salmon", "tuna", "cod", "shrimp", "prawn",
-  "crab", "lobster", "shellfish", "seafood", "anchovy", "sardine", "gelatin",
-];
-
-const animalProductTerms = [
-  ...meatTerms,
-  "egg", "eggs", "omelet", "omelette", "milk", "cheese", "butter", "cream", "yogurt",
-  "yoghurt", "ice cream", "whey", "casein", "honey",
-];
-
-function findDetectedTerm(name: string, terms: string[]) {
-  const normalizedName = name.toLowerCase();
-  return terms.find((term) => normalizedName.includes(term));
-}
-
-function createPhotoWarnings(
-  detectedAllergens: string[] | undefined,
-  detectedItems: Array<{ name: string }> = [],
-): string[] {
-  const restrictions = readDietaryRestrictions();
-  const warnings = (detectedAllergens || [])
-    .filter((allergen) => restrictions.includes(allergen))
-    .map((allergen) => `Contains ${allergen.replace("-", " ")}`);
-
-  const detectedNames = detectedItems.map((item) => item.name).filter(Boolean);
-  if (restrictions.includes("vegetarian")) {
-    const meat = detectedNames
-      .map((name) => findDetectedTerm(name, meatTerms))
-      .find(Boolean);
-    if (meat) warnings.push(`Not vegetarian: ${meat}`);
-  }
-  if (restrictions.includes("vegan")) {
-    const animalProduct = detectedNames
-      .map((name) => findDetectedTerm(name, animalProductTerms))
-      .find(Boolean);
-    if (animalProduct) warnings.push(`Not vegan: ${animalProduct}`);
-  }
-
-  return [...new Set(warnings)];
-}
-
-function readFileAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () =>
-      typeof reader.result === "string"
-        ? resolve(reader.result)
-        : reject(new Error("Could not read the selected photo."));
-    reader.onerror = () => reject(new Error("Could not read the selected photo."));
-    reader.readAsDataURL(file);
-  });
-}
 
 function AddMeal() {
   const [showTips] = useState(() => localStorage.getItem(getUserStorageKey("showNutritionTips")) !== "false");
@@ -139,17 +46,12 @@ function AddMeal() {
   const [mealCameraPurpose, setMealCameraPurpose] = useState<"analyze" | "attach">("analyze");
   const mealCameraPurposeRef = useRef<"analyze" | "attach">("analyze");
   const [barcode, setBarcode] = useState("");
-  const [scannerOpen, setScannerOpen] = useState(false);
   const [scanStatus, setScanStatus] = useState("");
   const [barcodeWarnings, setBarcodeWarnings] = useState<string[]>([]);
   const [isLookingUpBarcode, setIsLookingUpBarcode] = useState(false);
   const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
   const [photoStatus, setPhotoStatus] = useState("");
-  const [mealCameraOpen, setMealCameraOpen] = useState(false);
   const [captureMode, setCaptureMode] = useState<CaptureMode>("meal");
-  const [mealCameraFacing, setMealCameraFacing] = useState<"environment" | "user">("environment");
-  const [labelCameraOpen, setLabelCameraOpen] = useState(false);
-  const [labelCameraFacing, setLabelCameraFacing] = useState<"environment" | "user">("environment");
   const [labelStatus, setLabelStatus] = useState("");
   const [isReadingLabel, setIsReadingLabel] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -157,107 +59,60 @@ function AddMeal() {
   const previewCameraInputRef = useRef<HTMLInputElement>(null);
   const labelInputRef = useRef<HTMLInputElement>(null);
   const labelLibraryInputRef = useRef<HTMLInputElement>(null);
-  const mealCameraVideoRef = useRef<HTMLVideoElement>(null);
-  const mealCameraStreamRef = useRef<MediaStream | null>(null);
-  const mealCameraCanvasRef = useRef<HTMLCanvasElement>(null);
-  const labelCameraVideoRef = useRef<HTMLVideoElement>(null);
-  const labelCameraStreamRef = useRef<MediaStream | null>(null);
-  const labelCameraCanvasRef = useRef<HTMLCanvasElement>(null);
+  const {
+    videoRef: mealCameraVideoRef,
+    canvasRef: mealCameraCanvasRef,
+    isOpen: mealCameraOpen,
+    open: openMealCamera,
+    stop: stopMealCamera,
+    flip: flipMealCamera,
+    capture: captureMealCameraFrame,
+  } = useCameraCapture({
+    onStatus: setPhotoStatus,
+    messages: {
+      unavailable: "Live camera access is unavailable. Use Choose photo instead.",
+      denied: "Camera access was denied. Use Choose photo instead.",
+      captureFailed: "Could not capture the camera image.",
+    },
+  });
+  const {
+    videoRef: labelCameraVideoRef,
+    canvasRef: labelCameraCanvasRef,
+    isOpen: labelCameraOpen,
+    open: startLabelCamera,
+    stop: stopLabelCamera,
+    flip: flipLabelCamera,
+    capture: captureLabelCameraFrame,
+  } = useCameraCapture({
+    video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+    onStatus: setLabelStatus,
+    messages: {
+      unavailable: "Live camera access is unavailable. Use Choose label photo instead.",
+      denied: "Camera access was denied. Use Choose label photo instead.",
+      captureFailed: "Could not capture the label image.",
+    },
+  });
 
-  const scannerVideoRef = useRef<HTMLVideoElement>(null);
-  const scannerStreamRef = useRef<MediaStream | null>(null);
-  const scannerControlsRef = useRef<IScannerControls | null>(null);
-  const scanningRef = useRef(false);
-  const scanInProgressRef = useRef(false);
-  const scanTimerRef = useRef<number | null>(null);
-  const scannerTrackRef = useRef<MediaStreamTrack | null>(null);
-  const scannerCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [torchSupported, setTorchSupported] = useState(false);
-  const [torchOn, setTorchOn] = useState(false);
-  const [zoomSupported, setZoomSupported] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [scannerCameraFacing, setScannerCameraFacing] = useState<"environment" | "user">("environment");
+  const {
+    videoRef: scannerVideoRef,
+    isOpen: scannerOpen,
+    start: startScanner,
+    stop: stopScanner,
+    flip: flipScannerCamera,
+    torchSupported,
+    torchOn,
+    toggleTorch,
+    zoomSupported,
+    zoom,
+    changeZoom,
+  } = useBarcodeScanner({
+    onDetected: (value) => void applyBarcode(value),
+    onStatus: setScanStatus,
+  });
 
   // Track the backend request
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    return () => {
-      stopScanner();
-      stopMealCamera();
-      stopLabelCamera();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!mealCameraOpen) return;
-
-    const video = mealCameraVideoRef.current;
-    const stream = mealCameraStreamRef.current;
-    if (!video || !stream) return;
-
-    video.srcObject = stream;
-    void video.play().catch(() => {
-      setPhotoStatus(
-        "Tap the camera preview or allow camera access in Safari.",
-      );
-    });
-  }, [mealCameraOpen]);
-
-  useEffect(() => {
-    if (!labelCameraOpen) return;
-
-    const video = labelCameraVideoRef.current;
-    const stream = labelCameraStreamRef.current;
-    if (!video || !stream) return;
-
-    video.srcObject = stream;
-    void video.play().catch(() => {
-      setLabelStatus("Tap the camera preview or allow camera access in Safari.");
-    });
-  }, [labelCameraOpen]);
-
-  function stopMealCamera() {
-    mealCameraStreamRef.current?.getTracks().forEach((track) => track.stop());
-    mealCameraStreamRef.current = null;
-    if (mealCameraVideoRef.current) {
-      mealCameraVideoRef.current.srcObject = null;
-    }
-    setMealCameraOpen(false);
-  }
-
-  function stopLabelCamera() {
-    labelCameraStreamRef.current?.getTracks().forEach((track) => track.stop());
-    labelCameraStreamRef.current = null;
-    if (labelCameraVideoRef.current) labelCameraVideoRef.current.srcObject = null;
-    setLabelCameraOpen(false);
-  }
-
-  function stopScanner() {
-    scanningRef.current = false;
-    scanInProgressRef.current = false;
-    if (scanTimerRef.current !== null) {
-      window.clearTimeout(scanTimerRef.current);
-      scanTimerRef.current = null;
-    }
-    scannerControlsRef.current?.stop();
-    scannerControlsRef.current = null;
-    scannerTrackRef.current = null;
-    scannerCanvasRef.current = null;
-    scannerStreamRef.current?.getTracks().forEach((track) => track.stop());
-    scannerStreamRef.current = null;
-    setTorchSupported(false);
-    setTorchOn(false);
-    setZoomSupported(false);
-    setZoom(1);
-
-    if (scannerVideoRef.current) {
-      scannerVideoRef.current.srcObject = null;
-    }
-
-    setScannerOpen(false);
-  }
 
   function switchCaptureMode(mode: CaptureMode) {
     if (mode === captureMode) return;
@@ -327,7 +182,7 @@ function AddMeal() {
 
   async function analyzePhotoFile(file: File) {
     try {
-      const photoData = await readFileAsDataUrl(file);
+      const photoData = await readPhotoForStorage(file);
       setMealPhoto(photoData);
       setVisionPhoto(photoData);
     } catch {
@@ -381,7 +236,7 @@ function AddMeal() {
 
   async function attachMealPhoto(file: File) {
     try {
-      setMealPhoto(await readFileAsDataUrl(file));
+      setMealPhoto(await readPhotoForStorage(file));
     } catch {
       setError("Could not attach this photo.");
     }
@@ -396,7 +251,7 @@ function AddMeal() {
       return;
     }
 
-    void startMealCamera(mealCameraFacing, "attach");
+    void startMealCamera("attach");
   }
 
   async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
@@ -437,329 +292,26 @@ function AddMeal() {
     if (file) await analyzeLabelFile(file);
   }
 
-  async function startMealCamera(
-    facingMode: "environment" | "user" = mealCameraFacing,
-    purpose: "analyze" | "attach" = "analyze",
-  ) {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setPhotoStatus(
-        "Live camera access is unavailable. Use Choose photo instead.",
-      );
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: facingMode } },
-        audio: false,
-      });
-      mealCameraStreamRef.current = stream;
-      mealCameraPurposeRef.current = purpose;
-      setMealCameraPurpose(purpose);
-      setPhotoChooserOpen(false);
-      setMealCameraOpen(true);
-    } catch {
-      setPhotoStatus("Camera access was denied. Use Choose photo instead.");
-      stopMealCamera();
-    }
-  }
-
-  async function flipMealCamera() {
-    const nextFacingMode =
-      mealCameraFacing === "environment" ? "user" : "environment";
-
-    stopMealCamera();
-    setMealCameraFacing(nextFacingMode);
-    await startMealCamera(nextFacingMode, mealCameraPurpose);
+  async function startMealCamera(purpose: "analyze" | "attach" = "analyze") {
+    if (!(await openMealCamera())) return;
+    mealCameraPurposeRef.current = purpose;
+    setMealCameraPurpose(purpose);
+    setPhotoChooserOpen(false);
   }
 
   async function captureMealPhoto() {
-    const video = mealCameraVideoRef.current;
-    const canvas = mealCameraCanvasRef.current;
-    if (!video || !canvas || !video.videoWidth || !video.videoHeight) return;
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          setPhotoStatus("Could not capture the camera image.");
-          return;
-        }
-        stopMealCamera();
-        const photoFile = new File([blob], "meal-camera-photo.jpg", {
-          type: "image/jpeg",
-        });
-        if (mealCameraPurposeRef.current === "attach") {
-          void attachMealPhoto(photoFile);
-        } else {
-          void analyzePhotoFile(photoFile);
-        }
-      },
-      "image/jpeg",
-      0.9,
-    );
-  }
-
-  async function startLabelCamera(
-    facingMode: "environment" | "user" = labelCameraFacing,
-  ) {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setLabelStatus("Live camera access is unavailable. Use Choose label photo instead.");
-      return;
+    const photoFile = await captureMealCameraFrame("meal-camera-photo.jpg", 0.9);
+    if (!photoFile) return;
+    if (mealCameraPurposeRef.current === "attach") {
+      void attachMealPhoto(photoFile);
+    } else {
+      void analyzePhotoFile(photoFile);
     }
-
-    try {
-      labelCameraStreamRef.current = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-        },
-        audio: false,
-      });
-      setLabelCameraOpen(true);
-    } catch {
-      setLabelStatus("Camera access was denied. Use Choose label photo instead.");
-      stopLabelCamera();
-    }
-  }
-
-  async function flipLabelCamera() {
-    const nextFacingMode =
-      labelCameraFacing === "environment" ? "user" : "environment";
-
-    stopLabelCamera();
-    setLabelCameraFacing(nextFacingMode);
-    await startLabelCamera(nextFacingMode);
   }
 
   async function captureLabelPhoto() {
-    const video = labelCameraVideoRef.current;
-    const canvas = labelCameraCanvasRef.current;
-    if (!video || !canvas || !video.videoWidth || !video.videoHeight) return;
-
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        setLabelStatus("Could not capture the label image.");
-        return;
-      }
-      stopLabelCamera();
-      void analyzeLabelFile(
-        new File([blob], "nutrition-label.jpg", { type: "image/jpeg" }),
-      );
-    }, "image/jpeg", 0.92);
-  }
-
-  async function startScanner(
-    facingMode: "environment" | "user" = scannerCameraFacing,
-  ) {
-    const detectorConstructor = (window as ScannerWindow).BarcodeDetector;
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setScanStatus(
-        "Camera access is unavailable. Enter the barcode manually below.",
-      );
-      return;
-    }
-
-    try {
-      setScanStatus(
-        detectorConstructor
-          ? "Point your camera at a product barcode."
-          : "Using Safari-compatible barcode scanning. Point your camera at a barcode.",
-      );
-      setScannerOpen(true);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          frameRate: { ideal: 30, max: 30 },
-        },
-      });
-
-      scannerStreamRef.current = stream;
-      const track = stream.getVideoTracks()[0];
-      scannerTrackRef.current = track;
-      const capabilities = track.getCapabilities();
-      setTorchSupported("torch" in capabilities && Boolean(capabilities.torch));
-      setZoomSupported("zoom" in capabilities);
-      if ("focusMode" in capabilities) {
-        await track.applyConstraints({
-          advanced: [{ focusMode: "continuous" }],
-        } as unknown as MediaTrackConstraints);
-      }
-      scanningRef.current = true;
-
-      const video = scannerVideoRef.current;
-      if (!video) {
-        stopScanner();
-        return;
-      }
-
-      video.srcObject = stream;
-      await video.play();
-
-      if (!detectorConstructor) {
-        const hints = new Map<DecodeHintType, BarcodeFormat[] | boolean>();
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-          BarcodeFormat.EAN_13,
-          BarcodeFormat.EAN_8,
-          BarcodeFormat.UPC_A,
-          BarcodeFormat.UPC_E,
-          BarcodeFormat.CODE_128,
-        ]);
-        hints.set(DecodeHintType.TRY_HARDER, true);
-        const reader = new BrowserMultiFormatOneDReader(hints, {
-          delayBetweenScanAttempts: 150,
-        });
-        const canvas = document.createElement("canvas");
-        scannerCanvasRef.current = canvas;
-
-        const scanWithZxing = () => {
-          if (!scanningRef.current || !scannerVideoRef.current) return;
-
-          const sourceVideo = scannerVideoRef.current;
-          const sourceWidth = sourceVideo.videoWidth;
-          const sourceHeight = sourceVideo.videoHeight;
-          if (!sourceWidth || !sourceHeight) {
-            scanTimerRef.current = window.setTimeout(scanWithZxing, 150);
-            return;
-          }
-
-          const context = canvas.getContext("2d", { willReadFrequently: true });
-          if (!context) return;
-
-          // Keep the original crop first for reliable everyday scanning, then
-          // retry with a larger, upscaled crop for short barcodes.
-          const scanRegions = [
-            { width: 0.82, height: 0.5, scale: 1 },
-            { width: 0.92, height: 0.7, scale: 2 },
-          ];
-
-          for (const region of scanRegions) {
-            const cropWidth = Math.floor(sourceWidth * region.width);
-            const cropHeight = Math.floor(sourceHeight * region.height);
-            const cropX = Math.floor((sourceWidth - cropWidth) / 2);
-            const cropY = Math.floor((sourceHeight - cropHeight) / 2);
-            canvas.width = cropWidth * region.scale;
-            canvas.height = cropHeight * region.scale;
-            context.drawImage(
-              sourceVideo,
-              cropX,
-              cropY,
-              cropWidth,
-              cropHeight,
-              0,
-              0,
-              canvas.width,
-              canvas.height,
-            );
-
-            try {
-              const result = reader.decodeFromCanvas(canvas);
-              scanningRef.current = false;
-              void applyBarcode(result.getText());
-              return;
-            } catch {
-              // Try the next crop before waiting for another frame.
-            }
-          }
-
-          scanTimerRef.current = window.setTimeout(scanWithZxing, 150);
-        };
-
-        scanWithZxing();
-        return;
-      }
-
-      const detector = new detectorConstructor({
-        formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
-      });
-
-      const scanFrame = async () => {
-        if (!scanningRef.current || !scannerVideoRef.current) return;
-
-        if (scanInProgressRef.current) {
-          scanTimerRef.current = window.setTimeout(scanFrame, 150);
-          return;
-        }
-
-        scanInProgressRef.current = true;
-        try {
-          const results = await detector.detect(scannerVideoRef.current);
-          const result = results.find((item) => item.rawValue)?.rawValue;
-
-          if (result) {
-            applyBarcode(result);
-            return;
-          }
-        } catch {
-          // Keep checking frames while camera autofocus settles.
-        } finally {
-          scanInProgressRef.current = false;
-        }
-
-        if (scanningRef.current) {
-          scanTimerRef.current = window.setTimeout(scanFrame, 150);
-        }
-      };
-
-      void scanFrame();
-    } catch {
-      stopScanner();
-      setScanStatus(
-        "Camera access was denied or unavailable. Enter the barcode manually below.",
-      );
-    }
-  }
-
-  async function flipScannerCamera() {
-    const nextFacingMode =
-      scannerCameraFacing === "environment" ? "user" : "environment";
-
-    stopScanner();
-    setScannerCameraFacing(nextFacingMode);
-    await startScanner(nextFacingMode);
-  }
-
-  async function toggleTorch() {
-    const track = scannerTrackRef.current;
-    if (!track || !torchSupported) return;
-
-    const nextTorchState = !torchOn;
-    try {
-      await track.applyConstraints({
-        advanced: [{ torch: nextTorchState }],
-      } as unknown as MediaTrackConstraints);
-      setTorchOn(nextTorchState);
-    } catch {
-      setScanStatus("This camera could not change its light setting.");
-    }
-  }
-
-  async function changeZoom(value: number) {
-    const track = scannerTrackRef.current;
-    if (!track || !zoomSupported) return;
-
-    try {
-      await track.applyConstraints({
-        advanced: [{ zoom: value }],
-      } as unknown as MediaTrackConstraints);
-      setZoom(value);
-    } catch {
-      setScanStatus("This camera could not change its zoom.");
-    }
+    const labelFile = await captureLabelCameraFrame("nutrition-label.jpg", 0.92);
+    if (labelFile) void analyzeLabelFile(labelFile);
   }
 
   // Send the new meal to the Spring Boot backend
