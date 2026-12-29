@@ -27,7 +27,7 @@ NutriFlow separates the user interface, application/API layer, and data layer in
                                              │
                                              ▼
                                    ┌───────────────────┐
-                                   │       MySQL       │
+                                   │    PostgreSQL     │
                                    └───────────────────┘
 ```
 
@@ -59,9 +59,9 @@ Main backend areas include `controller/`, `service/`, `model/`, `repository/`, a
 
 ## 4. Data layer
 
-Spring Data JPA and MySQL are included in the backend configuration. The intended design is to persist users, meals, meal-plan entries, and password-reset data in MySQL.
+Spring Data JPA and PostgreSQL are included in the backend configuration. The application persists users, meals, meal-plan entries, and password-reset data in PostgreSQL.
 
-Meal records are persisted in the deployed MySQL database and associated with the authenticated user.
+Meal records are persisted in the deployed PostgreSQL database and associated with the authenticated user.
 
 ## 5. Request flow
 
@@ -79,7 +79,7 @@ Spring Boot backend
 Application services and data access
   │
   ▼
-MySQL data layer
+PostgreSQL data layer
   │
   ▼
 JSON response to frontend
@@ -89,7 +89,7 @@ JSON response to frontend
 
 - The backend can be packaged and deployed with Docker.
 - `render.yaml` defines the Render deployment configuration.
-- MySQL is supported for local development through Docker Compose.
+- PostgreSQL is supported for local development through Docker Compose.
 - The frontend is built with Vite and has Vercel deployment configuration.
 - A separate vision API service supports meal-photo and nutrition-label recognition.
 
@@ -99,7 +99,7 @@ JSON response to frontend
 | --- | --- |
 | Frontend | React, TypeScript, Vite, React Router, Bootstrap |
 | Backend | Java 21, Spring Boot, Spring Web MVC |
-| Persistence | Spring Data JPA, MySQL |
+| Persistence | Spring Data JPA, PostgreSQL |
 | Deployment | Docker, Docker Compose, Render, Vercel |
 | API style | REST with JSON |
 

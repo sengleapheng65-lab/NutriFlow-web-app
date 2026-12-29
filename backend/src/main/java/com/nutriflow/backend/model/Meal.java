@@ -10,11 +10,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-// @Entity makes this class a table in MySQL (table name: meal)
+// @Entity maps this class to a database table (table name: meal)
 @Entity
 public class Meal {
 
-    // MySQL creates the ID automatically (1, 2, 3, ...)
+    // The database creates the ID automatically (1, 2, 3, ...)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

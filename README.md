@@ -4,25 +4,23 @@
 
 **NutriFlow** is a full-stack nutrition tracking web application designed to help users log meals, monitor daily nutrition, set personal goals, and better understand their eating habits through a clean and responsive interface.
 
-The application combines a **React + TypeScript frontend** with a **Java Spring Boot backend**, REST API communication, and a MySQL-ready architecture for future persistent data storage and authentication.
+The application combines a **React + TypeScript frontend** with a **Java Spring Boot backend**, REST API communication, and PostgreSQL persistence.
 
 > 🚧 **Status:** Beta — Active Development
 
-## Deploy the API on Render
+## Deploy the API and PostgreSQL on Render
 
-1. Push this repository to GitHub, then create a Render Blueprint from the repository. Render will read `render.yaml` and build the `backend` Docker service.
-2. Create a private MySQL service in the same Render workspace. Set a persistent disk mounted at `/var/lib/mysql`.
-3. In the API service's environment variables, set:
+Create a PostgreSQL database in the same Render region as the `nutriflow-api` web service. In the API service's environment variables, set the JDBC URL using the database's internal hostname and credentials from its Connect page:
 
-   ```text
-   SPRING_DATASOURCE_URL=jdbc:mysql://YOUR_MYSQL_SERVICE:3306/nutriflow
-   SPRING_DATASOURCE_USERNAME=YOUR_MYSQL_USER
-   SPRING_DATASOURCE_PASSWORD=YOUR_MYSQL_PASSWORD
-   ```
+```text
+SPRING_DATASOURCE_URL=jdbc:postgresql://YOUR_INTERNAL_HOST:5432/YOUR_DATABASE
+SPRING_DATASOURCE_USERNAME=YOUR_DATABASE_USER
+SPRING_DATASOURCE_PASSWORD=YOUR_DATABASE_PASSWORD
+```
 
-4. After the API deploys, copy its `https://…onrender.com` URL. Create `frontend/.env.production` from `frontend/.env.production.example`, replace the URL, then run `npm run build` in `frontend` before updating the files embedded in Google Sites.
+Use the internal URL for a Render-hosted API in the same region. Keep the credentials in Render environment variables, not in the repository. Render's free PostgreSQL databases expire after 30 days, so choose a paid database for uninterrupted production storage.
 
-The Render Blueprint also deploys a separate `nutriflow-vision-api` service for meal-photo and nutrition-label recognition. Set its `GROQ_API_KEY` and `FRONTEND_ORIGINS` environment variables, then add `VITE_VISION_API_URL` in Vercel using that service's public URL. Both `VITE_API_URL` and `VITE_VISION_API_URL` must be set before the Vercel production build.
+The Render Blueprint also deploys a separate `nutriflow-vision-api` service for meal-photo and nutrition-label recognition. Set its `GROQ_API_KEY` and `FRONTEND_ORIGINS` environment variables, then set `VITE_API_URL` and `VITE_VISION_API_URL` to the deployed service URLs before the Vercel production build.
 
 The frontend uses `/api` through Vite's local proxy during development, so no local setup changes are required.
 
@@ -56,7 +54,7 @@ The frontend uses `/api` through Vite's local proxy during development, so no lo
 ### Database & Development Tools
 
 <p>
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg" width="45" height="45" alt="MySQL" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="45" height="45" alt="PostgreSQL" />
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="45" height="45" alt="Docker" />
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg" width="45" height="45" alt="Git" />
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg" width="45" height="45" alt="GitHub" />
@@ -64,7 +62,7 @@ The frontend uses `/api` through Vite's local proxy during development, so no lo
   <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/intellij/intellij-original.svg" width="45" height="45" alt="IntelliJ IDEA" />
 </p>
 
-**MySQL • Docker • Git • GitHub • Visual Studio Code • IntelliJ IDEA**
+**PostgreSQL • Docker • Git • GitHub • Visual Studio Code • IntelliJ IDEA**
 
 ---
 
@@ -240,7 +238,7 @@ NutriFlow separates the frontend, backend, and data layer into independent parts
                                              │
                                              ▼
                                    ┌───────────────────┐
-                                   │       MySQL       │
+                                   │    PostgreSQL     │
                                    └───────────────────┘
 ```
 
@@ -272,9 +270,9 @@ The Spring Boot backend handles:
 
 ### Database
 
-MySQL and Spring Data JPA are included in the backend configuration.
+PostgreSQL and Spring Data JPA are included in the backend configuration.
 
-> **Current status:** meal records are persisted in MySQL and associated with the authenticated user.
+> **Current status:** meal records are persisted in PostgreSQL and associated with the authenticated user.
 
 ---
 
@@ -414,7 +412,7 @@ cd NutriFlow-web-app
 
 ---
 
-### 2. Start MySQL
+### 2. Start PostgreSQL
 
 Start the local development database:
 
@@ -427,7 +425,7 @@ Current configuration:
 ```text
 Database: nutriflow
 Host: localhost
-Port: 3307
+Port: 5432
 ```
 
 To stop the database:
@@ -559,7 +557,7 @@ http://localhost:5173
 ### Database & Tools
 
 - Spring Data JPA
-- MySQL
+- PostgreSQL
 - Docker Compose
 - Git
 - GitHub
@@ -571,7 +569,7 @@ http://localhost:5173
 
 ### Backend & Database
 
-- [x] Connect meal storage to MySQL
+- [x] Connect meal storage to PostgreSQL
 - [x] Create persistent JPA meal entities
 - [x] Add repository and service layers
 - [x] Associate meals with individual users
@@ -682,6 +680,6 @@ This project is currently intended for **educational and portfolio purposes**.
 
 ### Know what you eat. Feel better every day.
 
-Built with **React • TypeScript • Java • Spring Boot • MySQL • Docker**
+Built with **React • TypeScript • Java • Spring Boot • PostgreSQL • Docker**
 
 </div>

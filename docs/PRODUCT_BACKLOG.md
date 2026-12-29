@@ -8,7 +8,7 @@ NutriFlow is currently a beta educational and portfolio project. The items below
 
 | Status | Backlog item |
 | --- | --- |
-| Completed | Connect meal storage to MySQL |
+| Completed | Connect meal storage to PostgreSQL |
 | Completed | Create persistent JPA meal entities |
 | Completed | Add repository and service layers |
 | Completed | Associate meals with individual users |

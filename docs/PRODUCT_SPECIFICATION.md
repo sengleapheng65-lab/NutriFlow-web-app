@@ -77,7 +77,7 @@ Example meal payload:
 - Frontend and backend communicate through REST APIs.
 - Frontend uses React and TypeScript.
 - Backend uses Java 21 and Spring Boot.
-- The application should support MySQL persistence as development continues.
+- The application uses PostgreSQL persistence.
 - Health calculations are informational and do not replace professional medical advice.
 
 ## 7. Current constraints

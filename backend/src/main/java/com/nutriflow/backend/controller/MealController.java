@@ -23,7 +23,7 @@ import com.nutriflow.backend.repository.UserRepository;
 @RequestMapping("/api/meals")
 public class MealController {
 
-    // Meals are now saved in MySQL
+    // Meals are saved in PostgreSQL
     private final MealRepository mealRepository;
     private final UserRepository userRepository;
 
@@ -42,7 +42,7 @@ public class MealController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Meal addMeal(@RequestBody Meal meal, Authentication authentication) {
-        // Let MySQL create the ID
+        // Let the database create the ID
         meal.setId(null);
 
         // Give this meal its own creation timestamp
