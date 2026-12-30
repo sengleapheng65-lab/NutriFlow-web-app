@@ -7,7 +7,6 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -41,7 +40,7 @@ public class MealPlanEntry {
 
     @Column(nullable = false)
     private String name;
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String photo;
     private int calories;
     private double protein;

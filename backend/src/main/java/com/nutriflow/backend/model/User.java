@@ -7,7 +7,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Column;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.CollectionTable;
@@ -38,7 +37,7 @@ public class User {
     private String weight;
     private String activityLevel;
     private boolean personalizationSkipped;
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String photo;
 
     @ElementCollection(fetch = FetchType.EAGER)
